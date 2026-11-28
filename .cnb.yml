@@ -1,0 +1,39 @@
+# MyLauncher 发布流水线
+#
+# 只做一件事：把本地已经构建好的安装包，从 commit 附件搬到 Release 页面。
+#
+# 为什么不在云端构建：Tauri 产物依赖 Windows 原生工具链，CNB 构建节点是 Linux
+# 容器。本机构建一两分钟就好，走云端既不省事也不省钱。
+#
+# 为什么附件要先进 commit：cnb CLI 用的 cnb_cli 应用只申请了 repo-code 权限，
+# 直接写 Release 会 403（missing required scopes: repo-release）。repo-code:rw
+# 足够传 commit 附件，所以 scripts/release 先把 zip 传到对应 commit，
+# 这里下载回来再挂到 Release 上。
+
+"$":
+  tag_push:
+    - name: 发布发行版
+      stages:
+        - name: 创建 Release
+          type: git:release
+          options:
+            title: $CNB_BRANCH
+            description: 便携版见下方附件，校验值见 SHA256SUMS.txt。
+            latest: true
+
+        - name: 取回本地构建的包
+          image: cnbcool/attachments:latest
+          settings:
+            type: DOWNLOAD
+            commit: $CNB_COMMIT
+            attachments:
+              - MyLauncher-v$CNB_BRANCH-Portable.zip
+              - SHA256SUMS.txt
+
+        - name: 挂到 Release
+          image: cnbcool/attachments:latest
+          settings:
+            tag: $CNB_BRANCH
+            attachments:
+              - "./*.zip"
+              - SHA256SUMS.txt

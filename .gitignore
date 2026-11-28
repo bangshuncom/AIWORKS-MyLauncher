@@ -6,7 +6,8 @@
 MyLauncherPortable/
 
 # 发布产物（[R] 打包出的 zip，本地保留但不上传仓库）
-Release/
+# 用 /Release/ 只匹配根目录，避免误伤 scripts/release/ 发版脚本
+/Release/
 
 # 插件构建产物（源码在 plugins-src/，运行时由打包目录加载，不进仓库）
 plugins/
