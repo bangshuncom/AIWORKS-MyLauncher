@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { state, bumpIconVersion } from '@/store'
@@ -141,15 +142,15 @@ function close() {
 // ─── 展示辅助 ───
 
 const typeIcon: Record<string, string> = {
-  program: '🪟',
-  url: '🌐',
-  folder: '📁',
-  file: '📄',
-  appx: '🧩',
-  system: '⚙️',
+  program: 'AppWindow',
+  url: 'Globe',
+  folder: 'Folder',
+  file: 'FileText',
+  appx: 'Package',
+  system: 'Settings',
 }
 function typeOf(t: string): string {
-  return typeIcon[t] || '❓'
+  return typeIcon[t] || 'CircleHelp'
 }
 function statusClass(s: RowStatus): string {
   return `status-${s}`
@@ -161,7 +162,7 @@ function statusClass(s: RowStatus): string {
     <div class="dialog batch-icon-dialog">
       <div class="dialog-header">
         <span>批量重置图标{{ props.force ? '（强制）' : '' }}</span>
-        <button class="btn btn-icon" :disabled="running" @click="close">✕</button>
+        <button class="btn btn-icon" :disabled="running" @click="close"><AppIcon name="X" :size="14" /></button>
       </div>
 
       <div class="dialog-body">

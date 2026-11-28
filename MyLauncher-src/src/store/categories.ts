@@ -55,10 +55,16 @@ export function unlockHiddenCategories() {
   state.hiddenUnlocked = true
 }
 
-// 解析分类图标：返回 { emoji: string } 或 { img: string } 或 null
-export function resolveCategoryIcon(cat: Category | undefined): { emoji?: string; img?: string } | null {
+/** 旧版内置分类图标名 → Lucide 图标名（默认分类数据仍是 builtin 类型） */
+const BUILTIN_ICON_MAP: Record<string, string> = {
+  dev: 'Code', game: 'Gamepad2', media: 'Clapperboard', system: 'Settings', url: 'Globe',
+}
+
+// 解析分类图标：返回 { name: Lucide 图标名 } 或 { img: 图片地址 } 或 null
+export function resolveCategoryIcon(cat: Category | undefined): { name?: string; img?: string } | null {
   if (!cat || !cat.icon || !cat.icon.source) return null
-  if (cat.icon.type === 'emoji') return { emoji: cat.icon.source }
+  if (cat.icon.type === 'builtin') return { name: BUILTIN_ICON_MAP[cat.icon.source] || 'Folder' }
+  if (cat.icon.type === 'lucide') return { name: cat.icon.source }
   if (cat.icon.source.startsWith('data:')) return { img: cat.icon.source }
   // 自定义图片用 resolveAssetUrl 转换
   return { img: resolveAssetUrl(cat.icon.source) }
@@ -82,7 +88,7 @@ export async function addCategory(name: string, parentId: string | null): Promis
     id,
     name,
     parent_id: parentId,
-    icon: { type: 'emoji', source: '📁' },
+    icon: { type: 'lucide', source: 'Folder' },
     view_mode: 'icon_grid',
     sort_order: maxOrder + 1,
     is_top_level: parentId === null,
@@ -198,8 +204,8 @@ export async function deleteCategory(id: string, strategy: 'orphan' | 'delete' |
   if (firstCat) state.currentCategoryId = firstCat.id
 }
 
-// 设置分类图标（emoji 字符或自定义图片路径）
-export async function setCategoryIcon(id: string, type: 'emoji' | 'custom', source: string) {
+// 设置分类图标（Lucide 图标名或自定义图片路径）
+export async function setCategoryIcon(id: string, type: 'lucide' | 'custom' | 'builtin', source: string) {
   const cat = state.categories.find(c => c.id === id)
   if (cat) {
     cat.icon = { type, source }

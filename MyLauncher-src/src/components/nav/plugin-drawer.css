@@ -1,0 +1,139 @@
+/* 右侧插件抽屉样式（PluginDrawer.vue 引入） */
+
+/* 根层不铺满、不拦截事件；只有面板/把手/遮罩各自定位 */
+.pd-root { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
+
+/* 透明遮罩：盖住主内容区，点一下收起抽屉 */
+.pd-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+/* 抽屉面板：贴右侧，默认移出屏幕外，open 时滑入 */
+.pd-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 268px;
+  max-width: 80vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-card);
+  border-left: 1px solid var(--color-border-light);
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
+  pointer-events: auto;
+  transform: translateX(100%);
+  transition: transform 0.22s var(--ease-out, ease);
+}
+.pd-panel.open { transform: translateX(0); }
+
+.pd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-border-light);
+  flex-shrink: 0;
+}
+.pd-title { font-size: 13px; font-weight: 600; color: var(--color-text); }
+.pd-close {
+  width: 24px; height: 24px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: 6px; background: transparent;
+  color: var(--color-text-tertiary); font-size: 12px; cursor: pointer;
+}
+.pd-close:hover { background: var(--color-bg-hover); color: var(--color-text); }
+
+.pd-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pd-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
+}
+.pd-item:hover { background: var(--color-primary-bg); border-color: var(--color-primary); }
+.pd-item.busy { opacity: 0.55; cursor: progress; }
+.pd-item-icon {
+  width: 26px; height: 26px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 15px; line-height: 1; flex-shrink: 0;
+}
+.pd-item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.pd-item-name { font-size: 12.5px; font-weight: 500; color: var(--color-text); }
+.pd-item-sub {
+  font-size: 11px; color: var(--color-text-tertiary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pd-item-tag {
+  font-size: 10px; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--color-border-light); color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+.pd-empty {
+  font-size: 12px; color: var(--color-text-tertiary);
+  text-align: center; padding: 24px 8px;
+}
+
+.pd-foot {
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--color-border-light);
+  flex-shrink: 0;
+}
+.pd-settings {
+  width: 100%;
+  padding: 7px 0;
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.pd-settings:hover { background: var(--color-bg-hover); color: var(--color-text); }
+
+/* 右边缘居中的把手：半透明常驻，hover/展开时变清晰 */
+.pd-handle {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--color-border-light);
+  border-right: none;
+  border-radius: 9px 0 0 9px;
+  background: var(--color-bg-card);
+  color: var(--color-text-tertiary);
+  opacity: 0.5;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity var(--transition), color var(--transition), box-shadow var(--transition);
+}
+.pd-handle:hover,
+.pd-handle.open { opacity: 1; color: var(--color-primary); box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1); }
+/* 抽屉打开时把手跟着面板一起右移，贴在面板左缘 */
+.pd-handle.open { right: 268px; }
+.pd-handle-icon { font-size: 14px; line-height: 1; }

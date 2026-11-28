@@ -6,33 +6,33 @@
 import type { Entry, EntryType } from '@/types'
 import { resolveAssetUrl } from '@/store'
 
-/** 各条目类型的默认 emoji 图标：无图片图标 / emoji 图标缺失 / 图片加载失败时兜底，
+/** 各条目类型的默认 Lucide 图标名：无图片图标 / 图标缺失 / 加载失败时兜底，
  *  同时也是新增对话框里类型选择按钮的图标来源（两处共用一份定义，避免漂移） */
-export const DEFAULT_TYPE_EMOJI: Record<EntryType, string> = {
-  program: '📦',
-  url: '🌐',
-  folder: '📁',
-  file: '📄',
-  system: '🛠️',
-  appx: '🏪',
-  provider: '🎮',
+export const DEFAULT_TYPE_ICON: Record<EntryType, string> = {
+  program: 'Package',
+  url: 'Globe',
+  folder: 'Folder',
+  file: 'FileText',
+  system: 'Wrench',
+  appx: 'Store',
+  provider: 'Gamepad2',
 }
 
-/** 图标图片 URL（emoji 类型不返回图片地址） */
+/** 图标图片 URL（lucide 类型不返回图片地址） */
 export function getIconPath(entry: Entry): string {
-  if (entry.icon?.source && entry.icon.type !== 'emoji') return resolveAssetUrl(entry.icon.source)
+  if (entry.icon?.source && entry.icon.type !== 'lucide') return resolveAssetUrl(entry.icon.source)
   return ''
 }
 
-/** emoji 图标字符（type 为 emoji 且有 source 时返回，否则空串） */
-export function getIconEmoji(entry: Entry): string {
-  if (entry.icon?.type === 'emoji' && entry.icon.source) return entry.icon.source
+/** Lucide 图标名（type 为 lucide 且有 source 时返回，否则空串） */
+export function getIconName(entry: Entry): string {
+  if (entry.icon?.type === 'lucide' && entry.icon.source) return entry.icon.source
   return ''
 }
 
-/** 兜底 emoji：优先用户自定义 emoji，其次按类型取默认图标（如网址永远有 🌐） */
-export function getFallbackEmoji(entry: Entry): string {
-  return getIconEmoji(entry) || DEFAULT_TYPE_EMOJI[entry.type] || ''
+/** 兜底图标名：优先用户自定义图标，其次按类型取默认（如网址永远有 Globe） */
+export function getFallbackIcon(entry: Entry): string {
+  return getIconName(entry) || DEFAULT_TYPE_ICON[entry.type] || ''
 }
 
 /** 封面图 URL（未启用封面时返回空串） */
@@ -45,7 +45,7 @@ export function getCoverPath(entry: Entry): string {
 export function hoverTip(entry: Entry): string {
   if (entry.type === 'url') return entry.url || entry.name
   if (entry.type === 'provider') {
-    // 优先展示主程序路径，无则展示启动链接
+    // 优先展示主程序路径，无则显示启动链接
     const exe = Object.values(entry.absolute_paths || {})[0] || ''
     return exe || entry.url || entry.name
   }

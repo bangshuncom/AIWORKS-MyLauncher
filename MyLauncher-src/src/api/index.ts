@@ -5,9 +5,10 @@
 import { invoke } from '@tauri-apps/api/core'
 import { open } from '@tauri-apps/plugin-dialog'
 import type {
-  AllData, AppConfig, AssetCleanResult, AutorunStatus, BatchIconSummary, Category, Entry, Environment,
+  AllData, AppConfig, AutorunStatus, BatchIconSummary, Category, Entry, Environment,
   ExeInfo, FileInfo, IconRefreshResult, ImportScanSummary, InitResult, LnkInfo, PathInfo, ScanResult, ConvertPathResult,
-  BookmarkParseResult, AppxAppInfo, ProviderItemResult, PluginInfo, LangInfo, LangFile
+  AppxAppInfo, ProviderItemResult, LangInfo, LangFile,  PluginV2Status, SelfCheckStep, PlatformInfo,
+  PluginQuickAction, PyEnvInfo, DrawerItem
 } from '@/types'
 
 // ─── 数据持久化 ───
@@ -102,12 +103,7 @@ export async function scan_directory(dirPath: string, maxDepth?: number): Promis
   return invoke<ScanResult>('scan_directory', { dirPath, maxDepth })
 }
 
-// ─── 平台插件（扫描插件宿主） ───
-
-/** 列出全部插件及加载状态（设置页插件面板 / 平台下拉用） */
-export async function list_plugins(): Promise<PluginInfo[]> {
-  return invoke<PluginInfo[]>('list_plugins')
-}
+// ─── 平台插件 ───
 
 /** 按平台 ID 查询单个条目（名称/主程序/启动链接/封面/图标） */
 export async function scan_provider_item(providerId: string, itemId: string): Promise<ProviderItemResult> {
@@ -117,6 +113,92 @@ export async function scan_provider_item(providerId: string, itemId: string): Pr
 /** 打开插件目录（资源管理器） */
 export async function open_plugins_dir(): Promise<void> {
   await invoke('open_plugins_dir')
+}
+
+/** 平台扫描插件列表（声明 scan_item 能力的插件，编辑器的平台下拉用） */
+export async function plugin_v2_platforms(): Promise<PlatformInfo[]> {
+  return invoke<PlatformInfo[]>('plugin_v2_platforms')
+}
+
+// ─── 插件 v2（Python 脚本插件） ───
+
+/** v2 插件列表（含运行状态、权限授予、设置 schema） */
+export async function plugin_v2_list(): Promise<PluginV2Status[]> {
+  return invoke<PluginV2Status[]>('plugin_v2_list')
+}
+
+/** 读取插件最近日志（宿主收集的 stdout/stderr） */
+export async function plugin_v2_logs(id: string): Promise<string[]> {
+  return invoke<string[]>('plugin_v2_logs', { id })
+}
+
+/** 宿主调用插件能力（如 bookmark.parse） */
+export async function plugin_v2_call(id: string, method: string, params?: unknown): Promise<unknown> {
+  return invoke('plugin_v2_call', { id, method, params })
+}
+
+export async function plugin_v2_get_config(id: string): Promise<Record<string, unknown>> {
+  return invoke('plugin_v2_get_config', { id })
+}
+
+export async function plugin_v2_set_config(id: string, config: Record<string, unknown>): Promise<void> {
+  await invoke('plugin_v2_set_config', { id, config })
+}
+
+export async function plugin_v2_open_window(id: string): Promise<void> {
+  await invoke('plugin_v2_open_window', { id })
+}
+
+export async function plugin_v2_close_window(id: string): Promise<void> {
+  await invoke('plugin_v2_close_window', { id })
+}
+
+/** 保存敏感权限授予（重启插件进程后生效） */
+export async function plugin_v2_set_grants(id: string, permissions: string[]): Promise<void> {
+  await invoke('plugin_v2_set_grants', { id, permissions })
+}
+
+export async function plugin_v2_set_enabled(id: string, enabled: boolean): Promise<void> {
+  await invoke('plugin_v2_set_enabled', { id, enabled })
+}
+
+/** 自检：清单 → 入口文件 → 运行时 → 启动 → 调用 ping */
+export async function plugin_v2_selfcheck(id: string): Promise<SelfCheckStep[]> {
+  return invoke<SelfCheckStep[]>('plugin_v2_selfcheck', { id })
+}
+
+export async function plugin_v2_gateway_url(): Promise<string> {
+  return invoke<string>('plugin_v2_gateway_url')
+}
+
+/** 检测本机 Python 环境（版本/路径/PATH/pip 源加速/自定义路径） */
+export async function plugin_v2_pyenv_info(): Promise<PyEnvInfo> {
+  return invoke<PyEnvInfo>('plugin_v2_pyenv_info')
+}
+
+/** 设置插件的 Python 路径；空字符串 = 恢复系统 python */
+export async function plugin_v2_pyenv_set_path(path: string): Promise<PyEnvInfo> {
+  return invoke<PyEnvInfo>('plugin_v2_pyenv_set_path', { path })
+}
+
+/** 底栏快速启动区的按钮（各插件 quickLaunch 声明的汇总，停用的插件不返回） */
+export async function plugin_v2_quick_actions(): Promise<PluginQuickAction[]> {
+  return invoke<PluginQuickAction[]>('plugin_v2_quick_actions')
+}
+
+/** 右侧抽屉：所有已启用插件（含没有快捷按钮的） */
+export async function plugin_v2_drawer_items(): Promise<DrawerItem[]> {
+  return invoke<DrawerItem[]>('plugin_v2_drawer_items')
+}
+
+/** 设置插件按钮是否出现在底栏快速启动区 */
+export async function plugin_v2_set_quick_visible(id: string, visible: boolean): Promise<void> {
+  await invoke('plugin_v2_set_quick_visible', { id, visible })
+}
+
+/** 执行底栏按钮：window 开窗、invoke 临时拉起插件调一次能力 */
+export async function plugin_v2_run_quick_action(plugin_id: string, action_id: string): Promise<void> {
+  await invoke('plugin_v2_run_quick_action', { pluginId: plugin_id, actionId: action_id })
 }
 
 // ─── 扫描结果批量导入 ───
@@ -139,12 +221,6 @@ export async function fetch_favicon(url: string): Promise<string> {
   return invoke<string>('fetch_favicon', { url })
 }
 
-// ─── 浏览器书签解析 ───
-
-export async function parse_bookmarks(filePath: string): Promise<BookmarkParseResult> {
-  return invoke<BookmarkParseResult>('parse_bookmarks', { filePath })
-}
-
 // ─── APPX / 系统功能 ───
 
 export async function list_appx_apps(): Promise<AppxAppInfo[]> {
@@ -160,17 +236,7 @@ export async function extract_system_icon(spec: string, force = false): Promise<
   return invoke<string>('extract_system_icon', { spec, force })
 }
 
-// ─── 过期资源清理 ───
-
-/** 扫描未被引用的过期图标/封面（无副作用，仅统计） */
-export async function scan_orphan_assets(): Promise<AssetCleanResult> {
-  return invoke<AssetCleanResult>('scan_orphan_assets')
-}
-
-/** 删除未被引用的过期图标/封面（移入回收站） */
-export async function clean_orphan_assets(): Promise<AssetCleanResult> {
-  return invoke<AssetCleanResult>('clean_orphan_assets')
-}
+// ─── 冗余资源清理已迁到 v2 插件 cleanup（宿主不再暴露 clear 命令）───
 
 /** 删除条目后的资源联动清理：传入被删条目的图标/封面相对路径，仍被引用的跳过，未被引用的移入回收站 */
 export async function cleanup_deleted_assets(sources: string[]): Promise<number> {

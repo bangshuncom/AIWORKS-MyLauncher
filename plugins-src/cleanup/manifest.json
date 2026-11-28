@@ -1,0 +1,22 @@
+{
+  "api_version": 2,
+  "id": "cleanup",
+  "name": "清理冗余资源",
+  "version": "0.1.0",
+  "description": "扫描未被条目/分类引用的图标与封面文件，确认后移入回收站",
+  "runtime": "python",
+  "command": "python",
+  "args": ["main.py"],
+  "health_path": "/health",
+  "permissions": ["api:basic", "api:window", "api:cleanup"],
+  "window": {
+    "enabled": true,
+    "entry": "index.html",
+    "width": 880,
+    "height": 640,
+    "title": "清理冗余资源"
+  },
+  "quickLaunch": [
+    { "id": "sweep", "label": "清理资源", "icon": "BrushCleaning", "action": "window", "order": 30 }
+  ]
+}

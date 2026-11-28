@@ -27,12 +27,12 @@ export function useEntryContextMenu(actions: EntryMenuActions) {
       x: e.clientX,
       y: e.clientY,
       items: [
-        { label: '打开', icon: '▶️', action: () => actions.onLaunch(entry) },
-        { label: '编辑', icon: '✏️', action: () => actions.onEdit(entry) },
+        { label: '打开', icon: 'Play', action: () => actions.onLaunch(entry) },
+        { label: '编辑', icon: 'Pencil', action: () => actions.onEdit(entry) },
         ...(actions.hasFilePath(entry)
-          ? [{ label: '目录', icon: '📂', action: () => actions.onOpenInExplorer(entry) }]
+          ? [{ label: '目录', icon: 'FolderOpen', action: () => actions.onOpenInExplorer(entry) }]
           : []),
-        { label: '删除', icon: '🗑', danger: true, action: () => actions.onDelete(entry) },
+        { label: '删除', icon: 'Trash2', danger: true, action: () => actions.onDelete(entry) },
       ],
     }
   }

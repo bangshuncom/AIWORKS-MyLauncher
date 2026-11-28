@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { ref, computed } from 'vue'
 import { state, addEnvironment, updateEnvironment, deleteEnvironment, switchEnvironment } from '@/store'
 import type { Environment } from '@/types'
@@ -89,7 +90,7 @@ function removeDriveMapping(letter: string) {
     <div class="dialog env-manager-dialog">
       <div class="dialog-header">
         <span>环境管理</span>
-        <button class="btn btn-icon" @click="$emit('close')">✕</button>
+        <button class="btn btn-icon" @click="$emit('close')"><AppIcon name="X" :size="14" /></button>
       </div>
 
       <div class="dialog-body">
@@ -118,7 +119,7 @@ function removeDriveMapping(letter: string) {
                   @click="set_current(env.id)"
                 >切换到此环境</button>
                 <span v-else class="env-current-tag">使用中</span>
-                <button class="btn btn-icon btn-danger" title="删除" @click="remove(env.id)">🗑</button>
+                <button class="btn btn-icon btn-danger" title="删除" @click="remove(env.id)"><AppIcon name="Trash2" :size="13" /></button>
               </div>
             </div>
           </div>
@@ -141,8 +142,8 @@ function removeDriveMapping(letter: string) {
             <div class="drive-mappings">
               <div v-for="(path, letter) in form.drive_mapping" :key="letter" class="drive-mapping-row">
                 <span class="drive-letter">{{ letter }}:</span>
-                <span class="drive-path">→ {{ path }}</span>
-                <button class="btn btn-icon btn-danger" @click="removeDriveMapping(letter as string)">✕</button>
+                <AppIcon name="ArrowRight" :size="12" class="drive-path" /> {{ path }}
+                <button class="btn btn-icon btn-danger" @click="removeDriveMapping(letter as string)"><AppIcon name="X" :size="14" /></button>
               </div>
               <div class="drive-mapping-add">
                 <input v-model="newDriveLetter" class="input drive-letter-input" placeholder="盘符" maxlength="1" />

@@ -1,11 +1,8 @@
 // ═══════════════════════════════════════════
 // 目录扫描入口
 //
-// 宿主不认识任何游戏平台：目录扫描只有两条路径——
-//   1. 有插件认领（manifest 的 dir_markers 全部存在且插件已启用）→ 交给插件
-//   2. 没有插件认领 → 普通递归扫 exe
-// 平台特征（steamapps / appmanifest / 注册表路径等）全部在插件里，
-// 主程序一旦出现某个平台的名字，插件化就失去意义。
+// 只做普通递归扫 exe：平台类插件自己开窗口、自己扫描（v2 插件不再认领目录），
+// 主程序不认识任何游戏平台，也不保留任何"看起来像某平台库"的内置识别。
 // ═══════════════════════════════════════════
 
 use tauri::{command, Emitter};
@@ -14,7 +11,7 @@ use std::path::Path;
 use crate::models::*;
 use crate::paths::*;
 
-/// 扫描目录（平台插件认领的目录 / 普通文件夹）。
+/// 扫描目录：普通文件夹递归收集 exe。
 /// 扫描阶段不提取图标、不下载封面（保证速度），仅收集文件清单；
 /// 图标/封面等重操作移到导入命令 import_scan_items 中执行。
 /// 异步执行并推送 scan-progress 事件（前端进度弹窗实时展示）：
@@ -27,22 +24,7 @@ pub async fn scan_directory(app: tauri::AppHandle, dir_path: String, max_depth: 
         return Err(format!("目录不存在: {}", dir_path));
     }
 
-    // 1. 插件探测：有已启用插件认领该目录时，整个目录交给插件扫描。
-    //    None = 没有任何插件认领 → 落到普通扫描（插件缺失或已停用都是这个结果，
-    //    宿主不保留任何"看起来像某平台库"的内置识别）
-    if let Some(outcome) = crate::plugin_host::scan_dir_via_plugins(path) {
-        let _ = app.emit("scan-progress", serde_json::json!({
-            "phase": "walking",
-            "found": 0,
-            "done": 0,
-            "total": 0,
-        }));
-        let outcome = outcome.map_err(|e| format!("插件扫描失败: {}", e))?;
-        let total = outcome.items.len();
-        return Ok(ScanResult { results: outcome.items, total, warnings: outcome.warnings });
-    }
-
-    // 2. 普通递归扫描
+    // 普通递归扫描
     let depth = max_depth.unwrap_or(3);
     let exe_dir = get_exe_directory()?;
     let mut results = Vec::new();

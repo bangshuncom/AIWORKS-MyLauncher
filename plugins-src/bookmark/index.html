@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>导入浏览器书签</title>
+<style>
+  :root {
+    --bg: #f7f5f1;
+    --panel: #ffffff;
+    --text: #2f2a23;
+    --muted: #857c6e;
+    --line: rgba(48, 42, 33, 0.1);
+    --hover: rgba(48, 42, 33, 0.06);
+    --accent: #2f6fed;
+    --accent-soft: rgba(47, 111, 237, 0.12);
+    --danger: #c0453b;
+    --radius: 12px;
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1c1f;
+    --panel: #24262a;
+    --text: #ecebe8;
+    --muted: #9a978f;
+    --line: rgba(255, 250, 240, 0.12);
+    --hover: rgba(255, 250, 240, 0.08);
+    --accent: #6f9bff;
+    --accent-soft: rgba(111, 155, 255, 0.16);
+    --danger: #e27065;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.55 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    gap: 12px;
+  }
+  h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; }
+  button {
+    font: inherit;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button:hover:not(:disabled) { background: var(--hover); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: #fff;
+  }
+  button.primary:hover:not(:disabled) { filter: brightness(1.06); }
+  select, input[type="text"] {
+    font: inherit;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 7px 10px;
+    min-width: 180px;
+  }
+  .file-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .file-label:hover { background: var(--hover); border-color: var(--accent); }
+  .file-label input { display: none; }
+  #tree {
+    flex: 1;
+    overflow: auto;
+    padding: 4px 2px;
+  }
+  .node { padding-left: 16px; }
+  .node.root { padding-left: 0; }
+  .folder > summary {
+    cursor: pointer;
+    padding: 5px 6px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+  }
+  .folder > summary::-webkit-details-marker { display: none; }
+  .folder > summary:hover { background: var(--hover); }
+  .folder-title { font-weight: 600; }
+  .count { color: var(--muted); font-size: 12px; }
+  .link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 8px;
+  }
+  .link:hover { background: var(--hover); }
+  .link .url {
+    color: var(--muted);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 55%;
+  }
+  input[type="checkbox"] { accent-color: var(--accent); }
+  .chk {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--muted); cursor: pointer; user-select: none;
+  }
+  .summary-bar {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .summary-bar b { color: var(--text); }
+  .empty { color: var(--muted); text-align: center; padding: 40px 0; }
+  .msg { font-size: 13px; min-height: 20px; }
+  .msg.error { color: var(--danger); }
+  .msg.ok { color: var(--accent); }
+</style>
+</head>
+<body>
+  <div>
+    <h1>导入浏览器书签</h1>
+    <div class="sub">选择浏览器「导出书签」生成的 HTML 文件，勾选后导入到指定分类</div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <label class="file-label grow">
+        <input type="file" id="file" accept=".html,.htm,text/html" />
+        <span id="fileName">点击选择书签 HTML 文件</span>
+      </label>
+      <button id="clearBtn" disabled>清空</button>
+    </div>
+  </div>
+
+  <div class="panel summary-bar">
+    <span>书签 <b id="totalLinks">0</b></span>
+    <span>文件夹 <b id="totalFolders">0</b></span>
+    <span>已选 <b id="selectedCount">0</b></span>
+    <span class="grow"></span>
+    <button id="allBtn" disabled>全选</button>
+    <button id="noneBtn" disabled>全不选</button>
+    <button id="invertBtn" disabled>反选</button>
+  </div>
+
+  <div class="panel" id="tree"><div class="empty">还没有解析到书签</div></div>
+
+  <div class="panel">
+    <div class="row">
+      <span class="count">导入到</span>
+      <select id="category"></select>
+      <label class="chk" title="勾选后按书签里的文件夹创建子分类">
+        <input type="checkbox" id="preserve" checked />
+        保留文件夹层级
+      </label>
+      <span class="grow"></span>
+      <span class="msg" id="message"></span>
+      <button class="primary" id="importBtn" disabled>导入</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const theme = window.__PLUGIN_THEME__ || {};
+  if (theme.theme === 'dark') {
+    document.documentElement.dataset.theme = 'dark';
+  } else if (theme.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.documentElement.dataset.theme = 'dark';
+  }
+  if (theme.accent) {
+    document.documentElement.style.setProperty('--accent', accentOf(theme.accent));
+  }
+
+  const el = id => document.getElementById(id);
+  const state = { tree: null, selected: new Set(), links: new Map(), seq: 0 };
+
+  // ─── 与宿主/插件通信 ───
+  async function callPlugin(method, params) {
+    const res = await fetch(`http://127.0.0.1:${window.__PLUGIN_PORT__}/invoke`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Plugin-Token': window.__PLUGIN_TOKEN__ },
+      body: JSON.stringify({ id: ++state.seq, method, params: params || {} }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '插件调用失败');
+    return data.data;
+  }
+
+  async function callHost(method, params) {
+    // 页面由网关同源提供，用相对路径即可；注入变量不存在时也能工作
+    const res = await fetch('/rpc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Plugin-Token': window.__PLUGIN_TOKEN__ },
+      body: JSON.stringify({ id: ++state.seq, method, params: params || {} }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '宿主调用失败');
+    return data.data;
+  }
+
+  function accentOf(id) {
+    const map = {
+      blue: '#2f6fed', teal: '#1f9d8f', purple: '#7a5af8',
+      coral: '#e4685a', pink: '#d6568c', green: '#3f9b52', amber: '#c98a19',
+    };
+    return map[id] || map.blue;
+  }
+
+  function message(text, kind) {
+    const node = el('message');
+    node.textContent = text || '';
+    node.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  // ─── 文件读取与解析 ───
+  el('file').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    el('fileName').textContent = file.name;
+    message('解析中…');
+    try {
+      const html = await file.text();
+      const tree = await callPlugin('bookmark.parse', { html });
+      state.tree = tree;
+      render(tree);
+      message('');
+    } catch (err) {
+      state.tree = null;
+      el('tree').innerHTML = '<div class="empty">解析失败</div>';
+      message(String(err.message || err), 'error');
+      syncCounts();
+    }
+  });
+
+  el('clearBtn').addEventListener('click', () => {
+    state.tree = null;
+    state.selected.clear();
+    state.links.clear();
+    el('file').value = '';
+    el('fileName').textContent = '点击选择书签 HTML 文件';
+    el('tree').innerHTML = '<div class="empty">还没有解析到书签</div>';
+    message('');
+    syncCounts();
+  });
+
+  // ─── 树渲染 ───
+  function render(tree) {
+    state.selected.clear();
+    state.links.clear();
+    const root = document.createElement('div');
+    root.className = 'node root';
+
+    tree.folders.forEach(folder => root.appendChild(renderFolder(folder)));
+    if (tree.root_links.length) {
+      const box = document.createElement('div');
+      box.className = 'node';
+      box.innerHTML = '<div class="folder-title" style="padding:6px">根目录书签</div>';
+      tree.root_links.forEach(link => box.appendChild(renderLink(link)));
+      root.appendChild(box);
+    }
+
+    el('tree').innerHTML = '';
+    el('tree').appendChild(root);
+    if (!tree.folders.length && !tree.root_links.length) {
+      el('tree').innerHTML = '<div class="empty">没有书签</div>';
+    }
+    // 默认全选
+    state.links.forEach((_, key) => state.selected.add(key));
+    document.querySelectorAll('.link input').forEach(cb => { cb.checked = true; });
+    syncFolderStates();
+    syncCounts();
+    enableActions(true);
+  }
+
+  function renderFolder(folder) {
+    const id = folder.id;
+    const wrap = document.createElement('details');
+    wrap.className = 'node folder';
+    wrap.open = true;
+
+    const summary = document.createElement('summary');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = true;
+    cb.dataset.folder = id;
+    cb.addEventListener('click', ev => ev.stopPropagation());
+    cb.addEventListener('change', () => {
+      wrap.querySelectorAll('.link input').forEach(input => {
+        input.checked = cb.checked;
+        toggle(input.dataset.key, cb.checked);
+      });
+      syncCounts();
+    });
+    const title = document.createElement('span');
+    title.className = 'folder-title';
+    title.textContent = folder.title || '未命名文件夹';
+    const count = document.createElement('span');
+    count.className = 'count';
+    count.textContent = `${countLinks(folder)} 项`;
+    summary.append(cb, title, count);
+    wrap.appendChild(summary);
+
+    const body = document.createElement('div');
+    body.className = 'node';
+    folder.links.forEach(link => body.appendChild(renderLink(link)));
+    folder.children.forEach(child => body.appendChild(renderFolder(child)));
+    wrap.appendChild(body);
+    return wrap;
+  }
+
+  function renderLink(link) {
+    const key = link.id;
+    const row = document.createElement('label');
+    row.className = 'node link';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = true;
+    cb.dataset.key = key;
+    cb.addEventListener('change', () => toggle(key, cb.checked));
+    const name = document.createElement('span');
+    name.className = 'grow';
+    name.textContent = link.title || link.url;
+    const url = document.createElement('span');
+    url.className = 'url';
+    url.textContent = link.url;
+    row.append(cb, name, url);
+    state.links.set(key, link);
+    return row;
+  }
+
+  function toggle(key, checked) {
+    if (checked) state.selected.add(key); else state.selected.delete(key);
+    syncCounts();
+  }
+
+  function countLinks(folder) {
+    return folder.links.length + folder.children.reduce((sum, c) => sum + countLinks(c), 0);
+  }
+
+  function syncFolderStates() {
+    document.querySelectorAll('details.folder').forEach(details => {
+      const boxes = [...details.querySelectorAll('.link input')];
+      const box = details.querySelector(':scope > summary input');
+      if (!box) return;
+      const checked = boxes.filter(b => b.checked).length;
+      box.checked = checked > 0 && checked === boxes.length;
+      box.indeterminate = checked > 0 && checked < boxes.length;
+    });
+  }
+
+  function syncCounts() {
+    const tree = state.tree;
+    el('totalLinks').textContent = tree ? tree.total_links : 0;
+    el('totalFolders').textContent = tree ? tree.total_folders : 0;
+    el('selectedCount').textContent = state.selected.size;
+    el('importBtn').disabled = state.selected.size === 0 || !el('category').value;
+    syncFolderStates();
+  }
+
+  function enableActions(on) {
+    ['allBtn', 'noneBtn', 'invertBtn', 'clearBtn'].forEach(id => { el(id).disabled = !on; });
+  }
+
+  el('allBtn').addEventListener('click', () => {
+    document.querySelectorAll('.link input').forEach(cb => { cb.checked = true; });
+    state.selected = new Set(state.links.keys());
+    syncCounts();
+  });
+  el('noneBtn').addEventListener('click', () => {
+    document.querySelectorAll('.link input').forEach(cb => { cb.checked = false; });
+    state.selected.clear();
+    syncCounts();
+  });
+  el('invertBtn').addEventListener('click', () => {
+    document.querySelectorAll('.link input').forEach(cb => {
+      cb.checked = !cb.checked;
+      const key = cb.dataset.key;
+      if (cb.checked) state.selected.add(key); else state.selected.delete(key);
+    });
+    syncCounts();
+  });
+
+  // ─── 分类与导入 ───
+  async function loadCategories() {
+    try {
+      const list = await callHost('list_categories');
+      const select = el('category');
+      select.innerHTML = '';
+      const byParent = new Map();
+      list.forEach(c => {
+        const key = c.parent_id || '';
+        if (!byParent.has(key)) byParent.set(key, []);
+        byParent.get(key).push(c);
+      });
+      const add = (cat, depth) => {
+        const opt = document.createElement('option');
+        opt.value = cat.id;
+        opt.textContent = '　'.repeat(depth) + cat.name;
+        select.appendChild(opt);
+        (byParent.get(cat.id) || []).forEach(child => add(child, depth + 1));
+      };
+      (byParent.get('') || []).forEach(cat => add(cat, 0));
+      select.addEventListener('change', syncCounts);
+    } catch (err) {
+      message('读取分类失败: ' + err.message, 'error');
+    }
+  }
+
+  function makeEntry(item, categoryId, index) {
+    const stamp = Date.now();
+    const url = item.url || '';
+    return {
+      id: `entry_bm_${stamp}_${index}`,
+      name: item.name || url,
+      type: 'url',
+      category_id: categoryId,
+      relative_path: '',
+      absolute_paths: {},
+      path_mode: 'relative',
+      launch_args: '',
+      working_directory: '',
+      window_style: 'normal',
+      run_as_admin: false,
+      url,
+      provider: null,
+      update_url: '',
+      icon: { type: 'default', source: '' },
+      icon_source: '',
+      cover: { enabled: false, source: '' },
+      tags: [],
+      notes: '',
+      last_used: '',
+      add_time: new Date().toLocaleString('sv-SE').replace(' ', 'T'),
+    };
+  }
+
+  /** 先按计划建分类（返回真实 id），再把条目挂到对应分类下 */
+  async function applyPlan(plan, categoryId) {
+    const idOf = new Map();
+    for (let i = 0; i < plan.categories.length; i++) {
+      const cat = plan.categories[i];
+      const parentId = cat.parent_key ? idOf.get(cat.parent_key) : categoryId;
+      message(`创建分类 ${i + 1}/${plan.categories.length}：${cat.name}`);
+      const res = await callHost('plugin_add_categories', {
+        categories: [{ name: cat.name, parent_id: parentId || '' }],
+      });
+      const id = (res.ids || [])[0];
+      if (!id) throw new Error('创建分类失败：' + cat.name);
+      idOf.set(cat.key, id);
+    }
+
+    const entries = plan.entries.map((item, i) =>
+      makeEntry(item, (item.cat_key && idOf.get(item.cat_key)) || categoryId, i));
+    let added = 0;
+    let duplicated = 0;
+    for (let i = 0; i < entries.length; i += 200) {
+      message(`写入书签 ${Math.min(i + 200, entries.length)}/${entries.length}…`);
+      const res = await callHost('plugin_add_entries', { entries: entries.slice(i, i + 200) });
+      added += res.added || 0;
+      duplicated += res.duplicated || 0;
+    }
+    return { added, cats: plan.categories.length, duplicated };
+  }
+
+  el('importBtn').addEventListener('click', async () => {
+    const categoryId = el('category').value;
+    if (!categoryId || state.selected.size === 0) return;
+
+    el('importBtn').disabled = true;
+    message('规划中…');
+    try {
+      const plan = await callPlugin('bookmark.plan', {
+        tree: state.tree,
+        selected: [...state.selected],
+        preserve: el('preserve').checked,
+      });
+      const { added, cats, duplicated } = await applyPlan(plan, categoryId);
+      const parts = [`已导入 ${added} 个书签`];
+      if (cats) parts.push(`${cats} 个分类`);
+      if (duplicated) parts.push(`跳过 ${duplicated} 个重复网址`);
+      message(parts.join('、'), 'ok');
+    } catch (err) {
+      const text = String(err.message || err);
+      message(text.includes('permission denied')
+        ? '缺少 api:entries 权限：请在设置 → 插件里勾选授予后重试'
+        : text, 'error');
+    } finally {
+      el('importBtn').disabled = false;
+    }
+  });
+
+  loadCategories();
+  syncCounts();
+})();
+</script>
+</body>
+</html>

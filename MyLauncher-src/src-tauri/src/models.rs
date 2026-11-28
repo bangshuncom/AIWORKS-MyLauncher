@@ -23,7 +23,6 @@ use windows::{
 
 use crate::assets::*;
 use crate::autorun::*;
-use crate::bookmarks::*;
 use crate::defaults::*;
 use crate::favicon::*;
 use crate::icons::*;
@@ -120,10 +119,10 @@ pub struct Environment {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     pub version: String,
-    /// LOGO 图标（emoji 字符或自定义图片相对路径，按 logo_icon_type 区分），默认 🪷
+    /// LOGO 图标（Lucide 图标名或自定义图片相对路径，按 logo_icon_type 区分），默认 Flower2
     #[serde(default = "default_logo_icon")]
     pub logo_icon: String,
-    /// LOGO 图标类型: "emoji"（字符） | "custom"（上传的图片相对路径）
+    /// LOGO 图标类型: "lucide"（图标名） | "custom"（上传的图片相对路径）
     #[serde(default = "default_logo_icon_type")]
     pub logo_icon_type: String,
     /// LOGO 文字，默认 "MyLauncher"
@@ -152,6 +151,16 @@ pub struct AppConfig {
     /// 侧导航是否折叠隐藏
     #[serde(default)]
     pub sidebar_collapsed: bool,
+    /// 主题色预设 id: blue(默认) | teal | purple | coral | pink | green | amber
+    #[serde(default = "default_accent_color")]
+    pub accent_color: String,
+    /// 侧导航折叠/展开按钮样式: circle(默认) | ghost | tab | pill
+    #[serde(default = "default_sidebar_toggle_style")]
+    pub sidebar_toggle_style: String,
+    /// 界面风格: soft(默认 柔和卡片) | minimal(极简扁平) | glass(玻璃拟态)
+    /// | fluent(经典 Win11)
+    #[serde(default = "default_ui_skin")]
+    pub ui_skin: String,
     /// 竖向卡片封面宽高比例，如 "16:9" | "4:3" | "1:1" | "3:4" | "9:16"
     #[serde(default = "default_card_cover_ratio")]
     pub card_cover_ratio: String,
@@ -167,13 +176,25 @@ pub struct AppConfig {
     /// 已导入条目的启动不受影响（启动只依赖条目的 url/exe 路径）
     #[serde(default)]
     pub disabled_plugins: Vec<String>,
+    /// v2 插件敏感权限授予记录：插件 id → 已授予的权限名列表。
+    /// 非敏感权限由 manifest 自动授予，不落在这里；这里只记"用户明确给过"的敏感项，
+    /// 保证重建 token / 重启宿主后授权不丢。
+    #[serde(default)]
+    pub plugin_permissions: HashMap<String, Vec<String>>,
+    /// 插件使用的 Python 解释器路径；空 = 使用系统 PATH 中的 python。
+    /// 设置页「插件 → Python 环境」可改；runtime 启动时解析此字段。
+    #[serde(default)]
+    pub plugin_python_path: String,
 }
 
-pub(crate) fn default_logo_icon() -> String { "🪷".to_string() }
-pub(crate) fn default_logo_icon_type() -> String { "emoji".to_string() }
+pub(crate) fn default_logo_icon() -> String { "Flower2".to_string() }
+pub(crate) fn default_logo_icon_type() -> String { "lucide".to_string() }
 pub(crate) fn default_logo_text() -> String { "MyLauncher".to_string() }
 pub(crate) fn default_close_action() -> String { "tray".to_string() }
 pub(crate) fn default_theme() -> String { "system".to_string() }
+pub(crate) fn default_accent_color() -> String { "blue".to_string() }
+pub(crate) fn default_sidebar_toggle_style() -> String { "circle".to_string() }
+pub(crate) fn default_ui_skin() -> String { "soft".to_string() }
 pub(crate) fn default_card_cover_ratio() -> String { "16:9".to_string() }
 pub(crate) fn default_masonry_max_height() -> u32 { 480 }
 pub(crate) fn default_language() -> String { "zh-CN".to_string() }
@@ -289,35 +310,5 @@ pub struct PathInfo {
     pub resolved: String,
     pub exists: bool,
     pub path_mode: String,
-}
-
-/// 书签链接（浏览器书签文件中的一条 <A> 记录）
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct BookmarkLink {
-    pub title: String,
-    pub url: String,
-    /// 保存后的图标相对路径（如 "assets/icons/bookmarks/xxx.png"），无图标时为空
-    pub icon_path: String,
-}
-
-/// 书签文件夹（可嵌套）
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct BookmarkFolder {
-    pub title: String,
-    /// 该文件夹下直属的链接（按文件内顺序）
-    pub links: Vec<BookmarkLink>,
-    /// 子文件夹
-    pub children: Vec<BookmarkFolder>,
-}
-
-/// 书签解析结果
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct BookmarkParseResult {
-    /// 解析出的所有文件夹（顶层列表，通常含一个"收藏栏"）
-    pub folders: Vec<BookmarkFolder>,
-    /// 直接位于根层级（不属任何文件夹）的链接
-    pub root_links: Vec<BookmarkLink>,
-    pub total_links: usize,
-    pub total_folders: usize,
 }
 

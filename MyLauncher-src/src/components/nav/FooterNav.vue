@@ -4,6 +4,8 @@ import { ref } from 'vue'
 import { useDismissable } from '@/composables/useDismissable'
 import { useI18n } from '@/composables/useI18n'
 import { state, setTheme } from '@/store'
+import QuickLaunchBar from '@/components/nav/QuickLaunchBar.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import type { AppConfig } from '@/types'
 
 const props = defineProps<{
@@ -18,19 +20,17 @@ const emit = defineEmits<{
   (e: 'manage-categories'): void
   (e: 'manage-environments'): void
   (e: 'scan-directory'): void
-  (e: 'import-bookmarks'): void
   (e: 'open-settings'): void
 }>()
 
 const { t } = useI18n()
 
 // ─── 主题切换（明/暗/随系统三态循环） ───
-// 图标用文本字符（非 emoji），与视图切换按钮字符行高一致，视觉对齐
 const themeOrder: AppConfig['theme'][] = ['light', 'dark', 'system']
 const themeMeta: Record<AppConfig['theme'], { icon: string; labelKey: string; nextKey: string }> = {
-  light: { icon: '☀', labelKey: 'nav.footer.theme.light', nextKey: 'nav.footer.theme.nextToDark' },
-  dark: { icon: '☾', labelKey: 'nav.footer.theme.dark', nextKey: 'nav.footer.theme.nextToSystem' },
-  system: { icon: '◐', labelKey: 'nav.footer.theme.system', nextKey: 'nav.footer.theme.nextToLight' },
+  light: { icon: 'Sun', labelKey: 'nav.footer.theme.light', nextKey: 'nav.footer.theme.nextToDark' },
+  dark: { icon: 'Moon', labelKey: 'nav.footer.theme.dark', nextKey: 'nav.footer.theme.nextToSystem' },
+  system: { icon: 'SunMoon', labelKey: 'nav.footer.theme.system', nextKey: 'nav.footer.theme.nextToLight' },
 }
 const currentTheme = computed(() => {
   const t = state.config.theme
@@ -46,11 +46,11 @@ function cycleTheme() {
 
 // 视图模式选项
 const viewModes = [
-  { id: 'vertical_card', icon: '▦', labelKey: 'nav.footer.viewMode.verticalCard' },
-  { id: 'horizontal_card', icon: '▭', labelKey: 'nav.footer.viewMode.horizontalCard' },
-  { id: 'icon_grid', icon: '⊞', labelKey: 'nav.footer.viewMode.iconGrid' },
-  { id: 'table', icon: '☰', labelKey: 'nav.footer.viewMode.table' },
-  { id: 'waterfall', icon: '⬓', labelKey: 'nav.footer.viewMode.waterfall' },
+  { id: 'vertical_card', icon: 'LayoutGrid', labelKey: 'nav.footer.viewMode.verticalCard' },
+  { id: 'horizontal_card', icon: 'PanelTop', labelKey: 'nav.footer.viewMode.horizontalCard' },
+  { id: 'icon_grid', icon: 'Grid2x2', labelKey: 'nav.footer.viewMode.iconGrid' },
+  { id: 'table', icon: 'Table2', labelKey: 'nav.footer.viewMode.table' },
+  { id: 'waterfall', icon: 'Columns3', labelKey: 'nav.footer.viewMode.waterfall' },
 ]
 
 // 菜单展开状态
@@ -63,16 +63,12 @@ function runMore(item: { labelKey: string; icon: string; action: () => void }) {
 }
 
 // 菜单项定义（设置固定在最后一项）
-// 图标统一走「彩色 emoji 呈现」：像 U+1F5C2(🗂)、U+2699(⚙) 这类码点属于
-// Unicode 的「文本默认呈现」，必须追加 U+FE0F(VS16) 才会渲染成彩色，
-// 否则会退化成单色描边，和相邻原生彩色 emoji 混排时显得异常。
 const moreItems = [
-  { labelKey: 'nav.footer.addEntry', icon: '➕', action: () => emit('add-entry') },
-  { labelKey: 'nav.footer.scanFolder', icon: '📂', action: () => emit('scan-directory') },
-  { labelKey: 'nav.footer.importBookmarks', icon: '🔖', action: () => emit('import-bookmarks') },
-  { labelKey: 'nav.footer.manageEnvironments', icon: '💻', action: () => emit('manage-environments') },
-  { labelKey: 'nav.footer.manageCategories', icon: '🗂️', action: () => emit('manage-categories') },
-  { labelKey: 'nav.footer.settings', icon: '⚙️', action: () => emit('open-settings') },
+  { labelKey: 'nav.footer.addEntry', icon: 'Plus', action: () => emit('add-entry') },
+  { labelKey: 'nav.footer.scanFolder', icon: 'FolderOpen', action: () => emit('scan-directory') },
+  { labelKey: 'nav.footer.manageEnvironments', icon: 'MonitorCog', action: () => emit('manage-environments') },
+  { labelKey: 'nav.footer.manageCategories', icon: 'FolderTree', action: () => emit('manage-categories') },
+  { labelKey: 'nav.footer.settings', icon: 'Settings', action: () => emit('open-settings') },
 ]
 </script>
 
@@ -88,18 +84,21 @@ const moreItems = [
           class="more-menu-item"
           @click="runMore(item)"
         >
-          <span class="menu-icon">{{ item.icon }}</span>
+          <AppIcon :name="item.icon" :size="14" class="menu-icon" />
           <span>{{ t(item.labelKey) }}</span>
         </button>
       </div>
       <!-- 菜单按钮 -->
       <button class="more-btn" :class="{ open: moreMenuOpen }" @click.stop="toggleMoreMenu">
-        <span class="more-btn-icon">☰</span>
+        <AppIcon name="Menu" :size="16" class="more-btn-icon" />
         <span class="more-btn-label">{{ t('app.menu') }}</span>
       </button>
     </div>
 
-    <!-- 菜单右侧区域：视图模式切换 + 主题切换 -->
+    <!-- 中间：插件快速启动区（插件在 manifest.quickLaunch 里注册按钮） -->
+    <QuickLaunchBar @open-settings="emit('open-settings')" />
+
+    <!-- 右侧区域：视图模式切换 + 主题切换 -->
     <div class="footer-info-area">
       <div class="view-mode-switcher" v-if="props.hasCategory && !props.batchMode">
         <button
@@ -109,7 +108,7 @@ const moreItems = [
           :class="{ active: props.viewMode === mode.id }"
           :title="t(mode.labelKey)"
           @click="emit('switch-view', mode.id)"
-        >{{ mode.icon }}</button>
+        ><AppIcon :name="mode.icon" :size="15" /></button>
       </div>
 
       <!-- 主题切换（明/暗/随系统循环） -->
@@ -117,7 +116,7 @@ const moreItems = [
         class="view-mode-btn theme-btn"
         :title="`${t(themeMetaInfo.labelKey)}（${t(themeMetaInfo.nextKey)}）`"
         @click="cycleTheme"
-      >{{ themeMetaInfo.icon }}</button>
+      ><AppIcon :name="themeMetaInfo.icon" :size="15" /></button>
     </div>
   </div>
 </template>
@@ -127,8 +126,8 @@ const moreItems = [
   display: flex;
   align-items: center;
   height: 44px;
-  background: var(--gradient-nav);
-  border-top: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  border-top: 1px solid var(--color-border-light);
   flex-shrink: 0;
 }
 
@@ -142,7 +141,6 @@ const moreItems = [
   height: 100%;
   padding: 0 8px;
   box-sizing: border-box;
-  border-right: 1px solid var(--color-border);
   flex-shrink: 0;
 }
 
@@ -179,20 +177,20 @@ const moreItems = [
 
 .more-menu {
   position: absolute;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 10000;
   min-width: 176px;
   background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: 0 -8px 24px var(--color-shadow-strong);
-  padding: 4px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-3);
+  padding: 6px;
   user-select: none;
   max-height: calc(100vh - 120px);
   overflow-y: auto;
-  animation: moreMenuUp 0.15s cubic-bezier(0.2, 0, 0, 1);
+  animation: moreMenuUp 0.15s var(--ease-out);
 }
 
 @keyframes moreMenuUp {
@@ -217,9 +215,9 @@ const moreItems = [
   font-size: 13px;
   color: var(--color-text);
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   text-align: left;
-  transition: background var(--transition);
+  transition: background var(--transition), color var(--transition);
 }
 
 .more-menu-item:hover {
@@ -236,9 +234,9 @@ const moreItems = [
   flex-shrink: 0;
 }
 
-/* 菜单右侧区域 */
+/* 右侧区域（宽度由内容决定，剩余空间归中间的快捷启动区） */
 .footer-info-area {
-  flex: 1;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -264,7 +262,7 @@ const moreItems = [
   color: var(--color-text-tertiary);
   font-size: 14px;
   cursor: pointer;
-  transition: all var(--transition);
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
 }
 
 .view-mode-btn:hover {
@@ -274,7 +272,7 @@ const moreItems = [
 
 .view-mode-btn.active {
   background: var(--color-primary-bg);
-  border-color: rgba(0, 120, 212, 0.25);
+  border-color: var(--color-primary);
   color: var(--color-primary-dark);
 }
 

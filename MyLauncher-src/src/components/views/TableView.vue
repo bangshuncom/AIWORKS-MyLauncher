@@ -59,10 +59,10 @@ function onRowClick(entry: Entry) {
           <td class="col-icon">
             <EntryIcon
               :entry="entry"
-              :size="20"
-              :fallback-size="11"
+              :size="24"
+              :plate-radius="7"
+              plate
               show-initial
-              fallback-class="entry-fallback-badge"
             />
           </td>
           <td class="col-name">
@@ -80,8 +80,12 @@ function onRowClick(entry: Entry) {
 <style scoped>
 .table-view {
   /* 名称列自适应剩余宽度并截断，表格总宽不超容器 → 不出现横向滚动条 */
-  overflow-x: hidden;
+  overflow: hidden auto;
   padding-bottom: 20px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
 }
 
 .entry-table {
@@ -93,24 +97,28 @@ function onRowClick(entry: Entry) {
 
 .entry-table th {
   text-align: left;
-  padding: 8px 12px;
+  padding: 10px 12px;
   background: var(--color-bg-sidebar);
-  border-bottom: 1px solid var(--color-border);
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-border-light);
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
   white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
 .entry-table th:first-child {
-  border-radius: var(--radius-sm) 0 0 0;
+  border-radius: var(--radius-lg) 0 0 0;
 }
 
 .entry-table th:last-child {
-  border-radius: 0 var(--radius-sm) 0 0;
+  border-radius: 0 var(--radius-lg) 0 0;
 }
 
 .entry-table td {
-  padding: 8px 12px;
+  padding: 7px 12px;
   border-bottom: 1px solid var(--color-border-light);
   white-space: nowrap;
 }
@@ -134,6 +142,7 @@ function onRowClick(entry: Entry) {
 
 .table-row.selected {
   background: var(--color-primary-bg);
+  box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
 .col-check {

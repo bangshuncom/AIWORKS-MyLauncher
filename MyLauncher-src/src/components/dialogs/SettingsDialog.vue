@@ -1,38 +1,38 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { state, saveSettings, resolveAssetUrl } from '@/store'
-import { scan_orphan_assets, clean_orphan_assets, set_autorun, get_autorun, list_plugins, open_plugins_dir } from '@/api'
-import { useToast } from '@/composables/useToast'
+import { state, saveSettings, resolveAssetUrl, setAccentColor, setSidebarToggleStyle, normalizeSidebarToggleStyle, setUiSkin, normalizeUiSkin } from '@/store'
+import { ACCENT_PRESETS, normalizeAccent } from '@/data/accents'
+import { set_autorun, get_autorun } from '@/api'
 import { useI18n } from '@/composables/useI18n'
 import { setLocale } from '@/i18n'
 import { list_languages, open_lang_dir } from '@/api'
-import type { LangInfo, PluginInfo } from '@/types'
+import type { LangInfo, SettingsTabId } from '@/types'
 import IconPicker from '@/components/IconPicker.vue'
+import PluginV2Panel from '@/components/settings/PluginV2Panel.vue'
+import AppIcon from '@/components/AppIcon.vue'
 
+const props = defineProps<{ initialTab?: SettingsTabId }>()
 const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
-// ─── Tab 切换 ───
-type TabId = 'appearance' | 'behavior' | 'advanced' | 'maintenance' | 'plugins'
-const activeTab = ref<TabId>('appearance')
+// ─── Tab 切换（初始 Tab 由打开方指定，如抽屉的「管理插件」定位到 plugins）───
+type TabId = SettingsTabId
+const activeTab = ref<TabId>(props.initialTab || 'appearance')
 const tabs: { id: TabId; labelKey: string; icon: string }[] = [
-  { id: 'appearance', labelKey: 'settings.tab.appearance', icon: '◑' },
-  { id: 'behavior', labelKey: 'settings.tab.behavior', icon: '⚙' },
-  { id: 'advanced', labelKey: 'settings.tab.advanced', icon: '⚒' },
-  { id: 'maintenance', labelKey: 'settings.tab.maintenance', icon: '◐' },
-  { id: 'plugins', labelKey: 'settings.tab.plugins', icon: '◧' },
+  { id: 'appearance', labelKey: 'settings.tab.appearance', icon: 'Palette' },
+  { id: 'advanced', labelKey: 'settings.tab.advanced', icon: 'Settings2' },
+  { id: 'plugins', labelKey: 'settings.tab.plugins', icon: 'Puzzle' },
 ]
 
 // 表单（从当前配置初始化）
 const form = ref({
-  logo_icon: state.config.logo_icon || '🪷',
-  logo_icon_type: (state.config.logo_icon_type === 'custom' ? 'custom' : 'emoji') as 'emoji' | 'custom',
+  logo_icon: state.config.logo_icon || 'Flower2',
+  logo_icon_type: (state.config.logo_icon_type === 'custom' ? 'custom' : 'lucide') as 'lucide' | 'custom',
   logo_text: state.config.logo_text || 'MyLauncher',
   logo_image: state.config.logo_image || '',
   logo_image_enabled: state.config.logo_image_enabled || false,
   close_action: (state.config.close_action === 'close' ? 'close' : 'tray') as 'tray' | 'close',
-  custom_emojis: [...(state.config.custom_emojis || [])] as string[],
   // Favicon 获取源（多行文本，textarea 用字符串编辑，保存时按行拆分）
   favicon_api_sources_text: (state.config.favicon_api_sources || []).join('\n'),
   // 开机自启（保存时写入注册表）
@@ -42,7 +42,60 @@ const form = ref({
   card_cover_ratio: state.config.card_cover_ratio || '16:9',
   // 瀑布流封面最大高度（px）
   masonry_max_height: typeof state.config.masonry_max_height === 'number' && state.config.masonry_max_height > 0 ? state.config.masonry_max_height : 480,
+  // 主题色（点击即生效并持久化）
+  accent_color: normalizeAccent(state.config.accent_color),
+  // 侧栏折叠按钮样式（点击即生效并持久化）
+  sidebar_toggle_style: normalizeSidebarToggleStyle(state.config.sidebar_toggle_style),
+  // 界面风格（整套换肤，点击即生效并持久化）
+  ui_skin: normalizeUiSkin(state.config.ui_skin),
 })
+
+/** 切换主题色：立即生效（预览）+ 落盘 */
+async function pickAccent(id: string) {
+  form.value.accent_color = id
+  try {
+    await setAccentColor(id)
+  } catch (e) {
+    console.error('保存主题色失败', e)
+  }
+}
+
+// 侧栏折叠按钮样式候选（预览用同一套外观语义）
+const TOGGLE_STYLES: { id: string; labelKey: string }[] = [
+  { id: 'circle', labelKey: 'settings.toggleStyle.circle' },
+  { id: 'ghost', labelKey: 'settings.toggleStyle.ghost' },
+  { id: 'tab', labelKey: 'settings.toggleStyle.tab' },
+  { id: 'pill', labelKey: 'settings.toggleStyle.pill' },
+]
+
+/** 切换侧栏按钮样式：立即生效（后台主界面同步变化）+ 落盘 */
+async function pickToggleStyle(id: string) {
+  form.value.sidebar_toggle_style = normalizeSidebarToggleStyle(id)
+  try {
+    await setSidebarToggleStyle(id)
+  } catch (e) {
+    console.error('保存侧栏按钮样式失败', e)
+  }
+}
+
+// 界面风格候选（整套 token 换肤；明暗由「主题」单独控制）
+const SKINS: { id: string; labelKey: string }[] = [
+  { id: 'soft', labelKey: 'settings.skin.soft' },
+  { id: 'minimal', labelKey: 'settings.skin.minimal' },
+  { id: 'glass', labelKey: 'settings.skin.glass' },
+  { id: 'fluent', labelKey: 'settings.skin.fluent' },
+]
+
+/** 切换界面风格：立即生效（后台主界面同步变化）+ 落盘 */
+async function pickSkin(id: string) {
+  form.value.ui_skin = normalizeUiSkin(id)
+  try {
+    // 注意：「深色沉浸」会在后端把主题一并切到暗色
+    await setUiSkin(id)
+  } catch (e) {
+    console.error('保存界面风格失败', e)
+  }
+}
 
 // 竖向卡片封面比例档位
 const coverRatioOptions = ['16:9', '4:3', '1:1', '3:4', '9:16']
@@ -58,44 +111,7 @@ onMounted(async () => {
   }
   // 拉取已安装语言列表（实时扫描 lang/ 目录）
   await loadLanguages()
-  // 拉取插件列表
-  await loadPlugins()
 })
-
-// ─── 插件面板 ───
-const plugins = ref<PluginInfo[]>([])
-
-async function loadPlugins() {
-  try {
-    plugins.value = await list_plugins()
-  } catch {
-    // 读取失败按无插件处理
-  }
-}
-
-function openPluginsDir() {
-  open_plugins_dir().catch(() => {})
-}
-
-/**
- * 启用/停用插件：写入 config.disabled_plugins 后立刻持久化。
- * 停用只影响「扫描目录 / 按 ID 查询 / 平台下拉」，不动插件文件与已导入条目，
- * 因此随时可逆，也不会把已有条目改坏。
- */
-async function togglePlugin(p: PluginInfo) {
-  const disabled = new Set(state.config.disabled_plugins || [])
-  if (p.enabled) disabled.add(p.id)
-  else disabled.delete(p.id)
-  try {
-    await saveSettings({ disabled_plugins: Array.from(disabled) })
-    await loadPlugins()
-    showToast(p.enabled
-      ? t('settings.pluginDisabledToast', { name: p.name })
-      : t('settings.pluginEnabledToast', { name: p.name }))
-  } catch (e) {
-    showToast(t('settings.pluginToggleFailed', { error: String(e) }))
-  }
-}
 
 // Favicon 获取源默认模板（与 Rust default_favicon_api_sources 保持一致）
 const DEFAULT_FAVICON_API_SOURCES = [
@@ -109,57 +125,13 @@ function resetFaviconApiSources() {
   form.value.favicon_api_sources_text = DEFAULT_FAVICON_API_SOURCES.join('\n')
 }
 
-// 自定义 emoji 输入框
-const customEmojiInput = ref('')
-
-// 添加自定义 emoji（从输入框粘贴/输入）
-function addCustomEmoji() {
-  const text = customEmojiInput.value.trim()
-  if (!text) return
-  // 支持粘贴多个 emoji（连续粘贴也逐个添加）
-  // 用 Array.from 拆分多字符 emoji（如旗帜 emoji 由多个码点组成）
-  const chars = Array.from(text)
-  let added = 0
-  for (const ch of chars) {
-    // 去重：不在内置库也不在已有自定义列表中
-    if (!form.value.custom_emojis.includes(ch)) {
-      form.value.custom_emojis.push(ch)
-      added++
-    }
-  }
-  if (added > 0) {
-    customEmojiInput.value = ''
-  } else {
-    // 已存在，清空输入
-    customEmojiInput.value = ''
-  }
-}
-
-// 删除自定义 emoji
-function removeCustomEmoji(index: number) {
-  form.value.custom_emojis.splice(index, 1)
-}
-
-// 从剪贴板粘贴 emoji
-async function pasteFromClipboard() {
-  try {
-    const text = await navigator.clipboard.readText()
-    if (text) {
-      customEmojiInput.value = text.trim()
-      addCustomEmoji()
-    }
-  } catch {
-    // 剪贴板权限被拒绝，用户可手动 Ctrl+V 到输入框
-  }
-}
-
 const saving = ref(false)
 const error = ref('')
 
-// 选择 emoji
-function selectEmoji(emoji: string) {
-  form.value.logo_icon_type = 'emoji'
-  form.value.logo_icon = emoji
+// 选择 Lucide 图标
+function selectIcon(name: string) {
+  form.value.logo_icon_type = 'lucide'
+  form.value.logo_icon = name
 }
 
 // 上传图标图片
@@ -207,8 +179,8 @@ async function save() {
   }
   // LOGO 图标为空时回退默认
   if (!form.value.logo_icon.trim()) {
-    form.value.logo_icon = '🪷'
-    form.value.logo_icon_type = 'emoji'
+    form.value.logo_icon = 'Flower2'
+    form.value.logo_icon_type = 'lucide'
   }
   // Favicon 获取源：按行拆分、去空白；全空时回落默认
   let favicon_sources = form.value.favicon_api_sources_text
@@ -237,10 +209,12 @@ async function save() {
       logo_image: form.value.logo_image,
       logo_image_enabled: form.value.logo_image_enabled,
       close_action: form.value.close_action,
-      custom_emojis: form.value.custom_emojis,
       favicon_api_sources: favicon_sources,
       card_cover_ratio: form.value.card_cover_ratio,
       masonry_max_height: form.value.masonry_max_height,
+      accent_color: form.value.accent_color,
+      sidebar_toggle_style: form.value.sidebar_toggle_style,
+      ui_skin: form.value.ui_skin,
     })
     emit('close')
   } catch (e) {
@@ -249,10 +223,6 @@ async function save() {
     saving.value = false
   }
 }
-
-// ─── 过期资源清理 ───
-
-const { showToast } = useToast()
 
 // ─── 界面语言 ───
 const { t } = useI18n()
@@ -288,52 +258,6 @@ async function changeLanguage(code: string) {
   }
 }
 
-// 扫描/清理进行中
-const cleaning = ref(false)
-// 扫描结果（null 表示尚未扫描）
-const scanResult = ref<{ count: number; sizeText: string } | null>(null)
-
-// 字节数转可读大小
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-}
-
-// 扫描过期资源（无副作用）
-async function scanAssets() {
-  error.value = ''
-  cleaning.value = true
-  scanResult.value = null
-  try {
-    const r = await scan_orphan_assets()
-    scanResult.value = { count: r.orphan_count, sizeText: formatBytes(r.orphan_bytes) }
-  } catch (e) {
-    error.value = t('settings.scanFailed', { error: String(e) })
-  } finally {
-    cleaning.value = false
-  }
-}
-
-// 清理过期资源（先确认再执行，移入回收站）
-async function cleanAssets() {
-  if (!scanResult.value || scanResult.value.count === 0) return
-  if (!confirm(t('settings.cleanConfirm', { count: scanResult.value.count, size: scanResult.value.sizeText }))) return
-  error.value = ''
-  cleaning.value = true
-  try {
-    const r = await clean_orphan_assets()
-    showToast(t('settings.cleanDone', { count: r.deleted_count, size: formatBytes(r.deleted_bytes) }))
-    // 清理后重新扫描显示最新状态
-    const s = await scan_orphan_assets()
-    scanResult.value = { count: s.orphan_count, sizeText: formatBytes(s.orphan_bytes) }
-  } catch (e) {
-    error.value = t('settings.cleanFailed', { error: String(e) })
-  } finally {
-    cleaning.value = false
-  }
-}
-
 </script>
 
 <template>
@@ -341,7 +265,7 @@ async function cleanAssets() {
     <div class="dialog settings-dialog">
       <div class="dialog-header">
         <span>{{ t('settings.title') }}</span>
-        <button class="btn btn-icon" @click="$emit('close')">✕</button>
+        <button class="btn btn-icon" @click="$emit('close')"><AppIcon name="X" :size="14" /></button>
       </div>
 
       <!-- Tab 导航 -->
@@ -353,7 +277,7 @@ async function cleanAssets() {
           :class="{ active: activeTab === tab.id }"
           @click="activeTab = tab.id"
         >
-          <span class="tab-icon">{{ tab.icon }}</span>
+          <AppIcon :name="tab.icon" :size="14" class="tab-icon" />
           <span class="tab-label">{{ t(tab.labelKey) }}</span>
         </button>
       </div>
@@ -384,6 +308,98 @@ async function cleanAssets() {
             <div class="form-hint">{{ t('settings.language.hint') }}</div>
           </div>
 
+          <!-- 界面风格（整套换肤） -->
+          <div class="section-title">{{ t('settings.skin') }}</div>
+          <div class="setting-group">
+            <div class="form-row">
+              <label class="form-label">{{ t('settings.skin') }}</label>
+              <div class="form-control">
+                <div class="skin-row">
+                  <button
+                    v-for="s in SKINS"
+                    :key="s.id"
+                    class="skin-card"
+                    :class="{ active: form.ui_skin === s.id }"
+                    :title="t(s.labelKey)"
+                    @click="pickSkin(s.id)"
+                  >
+                    <span class="skin-preview" :class="'sk-' + s.id">
+                      <span class="sk-side"></span>
+                      <span class="sk-body">
+                        <span class="sk-card">
+                          <span class="sk-dot"></span>
+                          <span class="sk-lines">
+                            <span class="sk-line"></span>
+                            <span class="sk-line short"></span>
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                    <span class="skin-name">{{ t(s.labelKey) }}</span>
+                  </button>
+                </div>
+                <div class="form-hint">{{ t('settings.skinHint') }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 主题色 -->
+          <div class="section-title">{{ t('settings.accent') }}</div>
+          <div class="setting-group">
+            <div class="form-row">
+              <label class="form-label">{{ t('settings.accent') }}</label>
+              <div class="form-control">
+                <div class="accent-row">
+                  <button
+                    v-for="a in ACCENT_PRESETS"
+                    :key="a.id"
+                    class="accent-swatch"
+                    :class="{ active: form.accent_color === a.id }"
+                    :title="t(a.labelKey)"
+                    :aria-label="t(a.labelKey)"
+                    :style="{ background: `var(--swatch-${a.id})` }"
+                    @click="pickAccent(a.id)"
+                  >
+                    <AppIcon v-if="form.accent_color === a.id" name="Check" :size="13" class="accent-check" />
+                  </button>
+                </div>
+                <div class="form-hint">{{ t('settings.accentHint') }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 侧栏折叠按钮样式 -->
+          <div class="section-title">{{ t('settings.toggleStyle') }}</div>
+          <div class="setting-group">
+            <div class="form-row">
+              <label class="form-label">{{ t('settings.toggleStyle') }}</label>
+              <div class="form-control">
+                <div class="toggle-style-row">
+                  <button
+                    v-for="s in TOGGLE_STYLES"
+                    :key="s.id"
+                    class="toggle-style-card"
+                    :class="{ active: form.sidebar_toggle_style === s.id }"
+                    :title="t(s.labelKey)"
+                    @click="pickToggleStyle(s.id)"
+                  >
+                    <span class="toggle-style-preview" :class="'pv-' + s.id">
+                      <span class="pv-sidebar"></span>
+                      <span class="pv-content"></span>
+                      <span class="pv-btn">
+                        <svg viewBox="0 0 16 16" aria-hidden="true">
+                          <path d="M9.8 3.6 5.4 8l4.4 4.4" />
+                        </svg>
+                      </span>
+                    </span>
+                    <span class="toggle-style-name">{{ t(s.labelKey) }}</span>
+                  </button>
+                </div>
+                <div class="form-hint">{{ t('settings.toggleStyleHint') }}</div>
+              </div>
+            </div>
+          </div>
+
           <!-- LOGO 设置 -->
           <div class="section-title">{{ t('settings.logo') }}</div>
           <div class="setting-group">
@@ -394,8 +410,7 @@ async function cleanAssets() {
                   :current-type="form.logo_icon_type"
                   :current-source="form.logo_icon"
                   upload-dir="icons/custom"
-                  :custom-emojis="form.custom_emojis"
-                  @select-emoji="selectEmoji"
+                  @select-icon="selectIcon"
                   @upload="onIconUploaded"
                 />
               </div>
@@ -411,7 +426,7 @@ async function cleanAssets() {
               <label class="form-label">{{ t('settings.logoImage') }}</label>
               <div class="form-control">
                 <div class="logo-image-row">
-                  <button class="btn" @click="pickLogoImage">📁 {{ t('settings.pickImage') }}</button>
+                  <button class="btn" @click="pickLogoImage">{{ t('settings.pickImage') }}</button>
                   <button v-if="form.logo_image" class="btn btn-danger" @click="removeLogoImage">{{ t('common.remove') }}</button>
                   <label class="checkbox-label">
                     <input v-model="form.logo_image_enabled" type="checkbox" :disabled="!form.logo_image" />
@@ -428,34 +443,6 @@ async function cleanAssets() {
                 </div>
               </div>
             </div>
-          </div>
-
-          <!-- 自定义 emoji 图标库 -->
-          <div class="section-title">{{ t('settings.customEmojiLib') }}</div>
-          <div class="setting-group">
-            <div class="custom-emoji-hint">{{ t('settings.customEmojiHint') }}</div>
-            <div class="custom-emoji-input-row">
-              <input
-                v-model="customEmojiInput"
-                class="input"
-                :placeholder="t('settings.emojiPlaceholder')"
-                @keydown.enter.prevent="addCustomEmoji"
-              />
-              <button class="btn" @click="pasteFromClipboard">📋 {{ t('settings.paste') }}</button>
-              <button class="btn btn-primary" @click="addCustomEmoji">{{ t('settings.add') }}</button>
-            </div>
-            <div v-if="form.custom_emojis.length > 0" class="custom-emoji-list">
-              <div
-                v-for="(emoji, i) in form.custom_emojis"
-                :key="i"
-                class="custom-emoji-item"
-                @click="selectEmoji(emoji)"
-              >
-                <span class="custom-emoji-char">{{ emoji }}</span>
-                <button class="custom-emoji-remove" @click.stop="removeCustomEmoji(i)">✕</button>
-              </div>
-            </div>
-            <div v-else class="custom-emoji-empty">{{ t('settings.noCustomEmoji') }}</div>
           </div>
 
           <!-- 列表展示 -->
@@ -475,8 +462,8 @@ async function cleanAssets() {
           </div>
         </template>
 
-        <!-- ══════════ 行为 ══════════ -->
-        <template v-if="activeTab === 'behavior'">
+        <!-- ══════════ 高级 ══════════ -->
+        <template v-if="activeTab === 'advanced'">
           <!-- 关闭按钮行为 -->
           <div class="section-title">{{ t('settings.closeAction') }}</div>
           <div class="setting-group">
@@ -511,10 +498,7 @@ async function cleanAssets() {
             </label>
             <div class="form-hint">{{ t('settings.autorunHint') }}</div>
           </div>
-        </template>
 
-        <!-- ══════════ 高级 ══════════ -->
-        <template v-if="activeTab === 'advanced'">
           <!-- Favicon 获取源 -->
           <div class="section-title">{{ t('settings.favicon') }}</div>
           <div class="setting-group">
@@ -534,90 +518,10 @@ async function cleanAssets() {
           </div>
         </template>
 
-        <!-- ══════════ 维护 ══════════ -->
-        <template v-if="activeTab === 'maintenance'">
-          <!-- 过期资源清理 -->
-          <div class="section-title">{{ t('settings.maintenance') }}</div>
-          <div class="setting-group">
-            <div class="form-hint clean-hint">
-              {{ t('settings.cleanHint') }}
-            </div>
-            <div class="clean-actions">
-              <button class="btn" :disabled="cleaning" @click="scanAssets">
-                {{ cleaning ? t('common.processing') : '🔍 ' + t('settings.scan') }}
-              </button>
-              <button
-                v-if="scanResult && scanResult.count > 0"
-                class="btn btn-danger"
-                :disabled="cleaning"
-                @click="cleanAssets"
-              >
-                🗑 {{ t('settings.clean') }}
-              </button>
-            </div>
-            <div v-if="scanResult" class="clean-result" :class="{ empty: scanResult.count === 0 }">
-              <template v-if="scanResult.count > 0">
-                {{ t('settings.cleanResult', { count: scanResult.count, size: scanResult.sizeText }) }}
-              </template>
-              <template v-else>
-                {{ t('settings.cleanEmpty') }}
-              </template>
-            </div>
-          </div>
-
-        </template>
-
         <!-- ══════════ 插件 ══════════ -->
         <template v-if="activeTab === 'plugins'">
           <div class="section-title">{{ t('settings.plugins') }}</div>
-          <div class="setting-group">
-            <div class="form-hint">{{ t('settings.pluginsHint') }}</div>
-            <div v-if="plugins.length === 0" class="plugins-empty">{{ t('settings.pluginsEmpty') }}</div>
-            <div v-else class="plugins-list">
-              <div
-                v-for="p in plugins"
-                :key="p.id + p.dir"
-                class="plugin-item"
-                :class="{ 'has-error': p.status === 'error', 'is-disabled': p.status === 'ok' && !p.enabled }"
-              >
-                <div class="plugin-body">
-                  <div class="plugin-main">
-                    <span class="plugin-name">{{ p.name }}</span>
-                    <span v-if="p.version" class="plugin-version">v{{ p.version }}</span>
-                    <span class="plugin-status" :class="p.status">
-                      {{ p.status === 'ok' ? t('settings.pluginOk') : t('settings.pluginError') }}
-                    </span>
-                    <span v-if="p.status === 'ok' && !p.enabled" class="plugin-status disabled">
-                      {{ t('settings.pluginDisabledBadge') }}
-                    </span>
-                    <span v-if="p.status === 'ok' && p.installed !== null" class="plugin-installed" :class="{ yes: p.installed }">
-                      {{ p.installed ? t('settings.pluginDetected') : t('settings.pluginNotInstalled') }}
-                    </span>
-                  </div>
-                  <div v-if="p.status === 'error'" class="plugin-error-msg">{{ p.message }}</div>
-                  <div class="plugin-meta">{{ p.dir }}<template v-if="p.entry_mtime"> · {{ p.entry_mtime }}</template></div>
-                </div>
-                <!-- 启用开关：只对加载成功的插件显示（损坏插件无启停意义） -->
-                <button
-                  v-if="p.status === 'ok'"
-                  class="plugin-switch"
-                  :class="{ on: p.enabled }"
-                  type="button"
-                  role="switch"
-                  :aria-checked="p.enabled"
-                  :title="p.enabled ? t('settings.pluginDisableHint') : t('settings.pluginEnableHint')"
-                  @click="togglePlugin(p)"
-                >
-                  <span class="plugin-switch-knob"></span>
-                </button>
-              </div>
-            </div>
-            <div class="plugins-actions">
-              <button class="btn" @click="loadPlugins">🔄 {{ t('settings.pluginsRefresh') }}</button>
-              <button class="btn" @click="openPluginsDir">📂 {{ t('settings.pluginsOpenDir') }}</button>
-            </div>
-            <div class="form-hint plugins-trust-hint">{{ t('settings.pluginsTrustHint') }}</div>
-          </div>
+          <PluginV2Panel />
         </template>
       </div>
 
@@ -632,7 +536,9 @@ async function cleanAssets() {
 
 <style scoped>
 .settings-dialog {
-  width: 560px;
+  width: 800px;
+  /* 窗口过窄时收回来，留出左右边距（不产生横向滚动） */
+  max-width: calc(100vw - 56px);
 }
 
 /* 设置对话框顶部对齐，避免切换 Tab 时高度变化导致垂直跳动 */
@@ -748,9 +654,9 @@ async function cleanAssets() {
 .logo-preview-box {
   width: 180px;
   height: 48px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-light);
   border-radius: var(--radius-sm);
-  background: var(--gradient-top);
+  background: var(--color-bg-card);
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -838,85 +744,6 @@ async function cleanAssets() {
   color: var(--color-danger);
 }
 
-/* ─── 自定义 emoji 图标库 ─── */
-.custom-emoji-hint {
-  font-size: 12px;
-  color: var(--color-text-tertiary);
-  margin-bottom: 8px;
-}
-
-.custom-emoji-input-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.custom-emoji-input-row .input {
-  flex: 1;
-  min-width: 0;
-}
-
-.custom-emoji-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.custom-emoji-item {
-  position: relative;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-card);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all var(--transition);
-}
-
-.custom-emoji-item:hover {
-  border-color: var(--color-primary);
-  background: var(--color-primary-bg);
-}
-
-.custom-emoji-char {
-  font-size: 18px;
-  line-height: 1;
-}
-
-.custom-emoji-remove {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 16px;
-  height: 16px;
-  border: none;
-  border-radius: 50%;
-  background: var(--color-danger);
-  color: #fff;
-  font-size: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-  opacity: 0;
-  transition: opacity var(--transition);
-}
-
-.custom-emoji-item:hover .custom-emoji-remove {
-  opacity: 1;
-}
-
-.custom-emoji-empty {
-  font-size: 12px;
-  color: var(--color-text-tertiary);
-  padding: 8px 0;
-}
-
 /* ─── Favicon 获取源 ─── */
 .favicon-hint {
   margin-bottom: 8px;
@@ -939,200 +766,319 @@ async function cleanAssets() {
   gap: 8px;
 }
 
-/* ─── 过期资源清理 ─── */
-.clean-hint {
-  margin-bottom: 10px;
-}
-
-.clean-actions {
+/* ─── 主题色色板 ─── */
+.accent-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 2px 0 4px;
 }
 
-.clean-result {
-  margin-top: 10px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--color-primary-bg);
-  border: 1px solid var(--color-primary);
-  font-size: 12.5px;
-  color: var(--color-text);
-}
-
-.clean-result.empty {
-  background: var(--color-bg-hover);
-  border-color: var(--color-border);
-  color: var(--color-text-tertiary);
-}
-
-.clean-result b {
-  color: var(--color-primary);
-  font-weight: 600;
-}
-
-.clean-result.empty b {
-  color: var(--color-text-tertiary);
-}
-
-/* ─── 插件面板 ─── */
-.plugins-empty {
+.accent-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
   font-size: 12px;
-  color: var(--color-text-tertiary);
-  padding: 10px 12px;
-  background: var(--color-bg-hover);
-  border-radius: var(--radius-sm);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  transition: transform var(--transition), box-shadow var(--transition);
 }
 
-.plugins-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.accent-swatch:hover {
+  transform: scale(1.1);
 }
 
-.plugin-item {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 8px 12px;
+.accent-swatch.active {
+  transform: scale(1.05);
+  box-shadow: 0 0 0 2px var(--color-bg-card), 0 0 0 4px var(--color-primary);
+}
+
+html.dark .accent-swatch {
+  color: #1b1b1a;
+}
+
+html.dark .accent-swatch.active {
+  box-shadow: 0 0 0 2px var(--color-bg-card), 0 0 0 4px var(--color-primary);
+}
+
+/* ─── 侧栏折叠按钮样式选择 ─── */
+.toggle-style-row {
   display: flex;
-  flex-direction: row;
-  align-items: flex-start;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
-.plugin-body {
-  flex: 1;
-  min-width: 0;
+.toggle-style-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-/* 停用态：整块降透明度，开关保持在右侧可点击 */
-.plugin-item.is-disabled {
-  opacity: 0.62;
-}
-
-.plugin-item.is-disabled:hover {
-  opacity: 0.92;
-}
-
-.plugin-item.has-error {
-  border-color: var(--color-danger);
-}
-
-/* 启用开关（Win11 风格小滑块） */
-.plugin-switch {
-  flex-shrink: 0;
-  width: 34px;
-  height: 18px;
-  margin-top: 2px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 9px;
-  background: var(--color-bg-hover);
-  cursor: pointer;
-  position: relative;
-  transition: background var(--transition), border-color var(--transition);
-}
-
-.plugin-switch:hover {
-  border-color: var(--color-primary);
-}
-
-.plugin-switch .plugin-switch-knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--color-text-secondary);
-  transition: transform var(--transition), background var(--transition);
-}
-
-.plugin-switch.on {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-}
-
-.plugin-switch.on .plugin-switch-knob {
-  transform: translateX(16px);
-  background: #fff;
-}
-
-.plugin-switch:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-primary-bg);
-}
-
-.plugin-main {
-  display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 8px 6px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-card);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
-.plugin-name {
-  font-size: 13px;
+.toggle-style-card:hover {
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-1);
+  transform: translateY(-1px);
+}
+
+.toggle-style-card.active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.toggle-style-name {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.toggle-style-card.active .toggle-style-name {
+  color: var(--color-primary);
   font-weight: 600;
 }
 
-.plugin-version {
-  font-size: 11px;
-  color: var(--color-text-tertiary);
-}
-
-.plugin-status {
-  font-size: 11px;
-  padding: 1px 8px;
-  border-radius: 8px;
-}
-
-.plugin-status.ok {
-  color: var(--color-primary);
-  background: var(--color-primary-bg);
-}
-
-.plugin-status.error {
-  color: var(--color-danger);
-  background: var(--color-danger-bg);
-}
-
-.plugin-status.disabled {
-  color: var(--color-text-tertiary);
-  background: var(--color-bg-hover);
-}
-
-.plugin-installed {
-  font-size: 11px;
-  color: var(--color-text-tertiary);
-}
-
-.plugin-installed.yes {
-  color: var(--color-primary);
-}
-
-.plugin-error-msg {
-  font-size: 12px;
-  color: var(--color-danger);
-}
-
-.plugin-meta {
-  font-size: 11px;
-  color: var(--color-text-tertiary);
-  word-break: break-all;
-  user-select: text;
-}
-
-.plugins-actions {
+/* 缩略预览：左窄条=侧栏，右侧=内容区，中间放按钮本体 */
+.toggle-style-preview {
+  position: relative;
   display: flex;
-  gap: 8px;
-  margin-top: 4px;
+  width: 86px;
+  height: 46px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-light);
 }
 
-.plugins-trust-hint {
-  margin-top: 8px;
+.pv-sidebar {
+  width: 26px;
+  height: 100%;
+  background: var(--color-bg-sidebar);
 }
+
+.pv-content {
+  flex: 1;
+  height: 100%;
+  background: var(--color-bg-card);
+}
+
+.pv-btn {
+  position: absolute;
+  top: 50%;
+  left: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-card);
+}
+
+.pv-btn svg {
+  width: 8px;
+  height: 8px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ① 圆钮 */
+.pv-circle .pv-btn {
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 50%;
+  box-shadow: var(--shadow-1);
+  transform: translate(-50%, -50%);
+  opacity: 0.75;
+}
+
+/* ② 极简箭头（无容器） */
+.pv-ghost .pv-btn {
+  width: 13px;
+  height: 15px;
+  background: transparent;
+  border: none;
+  transform: translate(-50%, -50%);
+  opacity: 0.55;
+}
+
+.pv-ghost .pv-btn svg {
+  width: 9px;
+  height: 9px;
+}
+
+/* ③ 贴边凸耳 */
+.pv-tab .pv-btn {
+  width: 9px;
+  height: 20px;
+  border: 1px solid var(--color-border-light);
+  border-left: none;
+  border-radius: 0 5px 5px 0;
+  box-shadow: var(--shadow-1);
+  transform: translateY(-50%);
+  opacity: 0.85;
+}
+
+.pv-tab .pv-btn svg {
+  width: 6px;
+  height: 6px;
+}
+
+/* ④ 悬浮胶囊 */
+.pv-pill .pv-btn {
+  width: 8px;
+  height: 17px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 999px;
+  box-shadow: var(--shadow-1);
+  transform: translate(-50%, -50%);
+  opacity: 0.7;
+}
+
+.pv-pill .pv-btn svg {
+  width: 6px;
+  height: 6px;
+}
+
+/* ─── 界面风格选择（预览用固定配色，不受当前皮肤影响）─── */
+.skin-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.skin-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 6px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-card);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.skin-card:hover {
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-1);
+  transform: translateY(-1px);
+}
+
+.skin-card.active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.skin-name {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.skin-card.active .skin-name {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.skin-preview {
+  display: flex;
+  width: 92px;
+  height: 50px;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.sk-side {
+  width: 26px;
+  height: 100%;
+}
+
+.sk-body {
+  flex: 1;
+  display: flex;
+  padding: 6px;
+}
+
+.sk-card {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+}
+
+.sk-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.sk-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sk-line {
+  height: 3px;
+  border-radius: 2px;
+}
+
+.sk-line.short {
+  width: 62%;
+}
+
+/* soft 柔和卡片 */
+.sk-soft .sk-side { background: #f2f1ec; }
+.sk-soft .sk-body { background: #f7f6f3; }
+.sk-soft .sk-card { background: #fff; border-radius: 9px; box-shadow: 0 3px 8px rgba(35, 33, 30, 0.1); }
+.sk-soft .sk-dot { background: #e9f2fb; border-radius: 5px; }
+.sk-soft .sk-line { background: #ddd9d1; }
+
+/* minimal 极简扁平 */
+.sk-minimal .sk-side { background: #f5f5f6; }
+.sk-minimal .sk-body { background: #fafafa; }
+.sk-minimal .sk-card { background: #fff; border: 1px solid #e4e4e7; border-radius: 3px; }
+.sk-minimal .sk-dot { background: #f4f4f5; border-radius: 2px; }
+.sk-minimal .sk-line { background: #d4d4d8; border-radius: 1px; }
+
+/* glass 玻璃拟态 */
+.sk-glass .sk-side { background: rgba(255, 255, 255, 0.42); }
+.sk-glass .sk-body {
+  background: linear-gradient(135deg, #b9d2ff 0%, #d9c9ff 55%, #ffc9e2 100%);
+}
+.sk-glass .sk-card {
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 9px;
+  box-shadow: 0 4px 10px rgba(70, 90, 140, 0.18);
+}
+.sk-glass .sk-dot { background: rgba(255, 255, 255, 0.85); border-radius: 5px; }
+.sk-glass .sk-line { background: rgba(90, 110, 150, 0.35); }
+
+/* fluent 经典 Win11 */
+.sk-fluent .sk-side { background: #f3f3f3; }
+.sk-fluent .sk-body { background: #f3f3f3; }
+.sk-fluent .sk-card { background: #fdfdfd; border: 1px solid #e3e3e3; border-radius: 5px; }
+.sk-fluent .sk-dot { background: #e8eff9; border-radius: 3px; }
+.sk-fluent .sk-line { background: #dcdcdc; }
 
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 // 「以管理员身份运行」标记。卡片视图绝对定位于右上角，表格视图行内显示在名称后。
 withDefaults(
   defineProps<{
@@ -22,6 +23,6 @@ withDefaults(
     :style="absolute ? { top: top + 'px', right: right + 'px', fontSize: size + 'px' } : { fontSize: size + 'px' }"
     title="以管理员身份运行"
   >
-    🛡
+    <AppIcon name="Shield" :size="size" />
   </div>
 </template>

@@ -282,44 +282,29 @@ function closeContextMenu() {
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  margin: 3px 0;
+  margin: 2px 0;
   cursor: pointer;
   border-radius: var(--radius-md);
   font-size: 13px;
   font-weight: 500;
-  color: var(--color-text);
-  letter-spacing: 0.3px;
-  transition: background var(--transition);
+  color: var(--color-text-secondary);
+  letter-spacing: 0.1px;
+  transition: background var(--transition), color var(--transition);
   user-select: none;
   position: relative;
 }
 
-/* 左侧圆角竖条指示器 */
-.tree-item::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%) scaleY(0);
-  width: 3px;
-  height: 16px;
-  border-radius: 2px;
-  background: var(--color-primary);
-  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
 .tree-item:hover {
   background: var(--color-bg-hover);
+  color: var(--color-text);
   cursor: pointer;
 }
 
 .tree-item.active {
-  background: var(--color-primary-bg);
+  background: var(--color-bg-card);
   color: var(--color-primary-dark);
-}
-
-.tree-item.active::before {
-  transform: translateY(-50%) scaleY(1);
+  font-weight: 600;
+  box-shadow: var(--shadow-1);
 }
 
 .expand-arrow {

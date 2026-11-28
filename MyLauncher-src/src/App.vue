@@ -3,6 +3,7 @@ import { onMounted, ref, computed, watch, type Component } from 'vue'
 import TopNav from '@/components/nav/TopNav.vue'
 import SideNav from '@/components/nav/SideNav.vue'
 import FooterNav from '@/components/nav/FooterNav.vue'
+import PluginDrawer from '@/components/nav/PluginDrawer.vue'
 import VerticalCardView from '@/components/views/VerticalCardView.vue'
 import HorizontalCardView from '@/components/views/HorizontalCardView.vue'
 import IconGridView from '@/components/views/IconGridView.vue'
@@ -12,15 +13,16 @@ import EntryEditor from '@/components/dialogs/EntryEditor.vue'
 import EnvironmentManager from '@/components/dialogs/EnvironmentManager.vue'
 import CategoryManager from '@/components/dialogs/CategoryManager.vue'
 import ScanDialog from '@/components/dialogs/ScanDialog.vue'
-import BookmarkImportDialog from '@/components/dialogs/BookmarkImportDialog.vue'
 import DeleteCategoryDialog from '@/components/dialogs/DeleteCategoryDialog.vue'
 import SettingsDialog from '@/components/dialogs/SettingsDialog.vue'
 import AboutDialog from '@/components/dialogs/AboutDialog.vue'
 import BatchToolbar from '@/components/BatchToolbar.vue'
 import ContextMenu from '@/components/ContextMenu.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import {
   state, initStore, getCurrentEntries, getCurrentCategory, getCategoryById, getSubCategories,
   updateCategory, initTheme, saveSettings, unlockHiddenCategories, deleteEntries,
+  normalizeSidebarToggleStyle,
 } from '@/store'
 import type { Entry } from '@/types'
 import { useToast } from '@/composables/useToast'
@@ -44,10 +46,11 @@ const { t } = useI18n()
 const dialogs = useDialogs()
 const {
   showEntryEditor, editingEntry, editingEntryType,
-  showEnvManager, showCatManager, showScanDialog, showBookmarkDialog,
-  showSettingsDialog, showAboutDialog,
+  showEnvManager, showCatManager, showScanDialog,
+  showSettingsDialog, settingsTab, showAboutDialog,
   deleteCatId, catManagerEditId, catManagerNewParentId,
   showProviderChoiceDialog, providerChoiceEntry,
+  openSettings,
 } = dialogs
 
 const currentEntries = computed(() => getCurrentEntries())
@@ -66,7 +69,7 @@ const providerName = ref('')
 watch(providerChoiceEntry, async (entry) => {
   if (!entry?.provider) { providerName.value = ''; return }
   try {
-    const plugins = await api.list_plugins()
+    const plugins = await api.plugin_v2_list()
     providerName.value = plugins.find(p => p.id === entry.provider!.id)?.name || entry.provider.id
   } catch {
     providerName.value = entry.provider.id
@@ -124,6 +127,9 @@ async function toggleSidebar() {
 /** 侧导航是否应显示（有子分类且未折叠） */
 const showSidebar = computed(() => hasSubCategories.value && !sidebarCollapsed.value)
 
+/** 侧栏折叠按钮的外观样式（设置页可切换：circle/ghost/tab/pill） */
+const sidebarToggleStyle = computed(() => normalizeSidebarToggleStyle(state.config.sidebar_toggle_style))
+
 // ─── 系统窗口标题跟随自定义标题（logo_text，空则恢复默认）───
 
 /** 把设置里的自定义标题同步到操作系统窗口标题栏 */
@@ -177,9 +183,26 @@ function handleSearch(q: string) {
   state.searchQuery = q
 }
 
-function handleBookmarksImported(count: number) {
-  showToast(t('main.bookmarksImported', { count }))
-  refreshPathStatus()
+/** 插件直接改了 entries/categories，主窗口需要重新载入才能看到（两个 WebView 不共享内存）。 */
+let reloadTimer: number | undefined
+function reloadFromHost() {
+  // 插件分批写入（每批 200 条）会连续触发多次事件，合并成一次重载
+  if (reloadTimer) window.clearTimeout(reloadTimer)
+  reloadTimer = window.setTimeout(async () => {
+    try {
+      const data = await api.load_all_data()
+      // 分类必须先于条目更新：新书签常挂在新分类下，缺分类会让条目无处可显示
+      state.categories = data.categories
+      state.entries = data.entries
+      // 当前选中分类若已不存在（插件重建过分类），退回「全部」避免空列表
+      if (state.currentCategoryId && !data.categories.some(c => c.id === state.currentCategoryId)) {
+        state.currentCategoryId = null
+      }
+      refreshPathStatus()
+    } catch (e) {
+      console.error('重新载入数据失败', e)
+    }
+  }, 150)
 }
 
 function handleCategoryDeleted() {
@@ -198,6 +221,9 @@ onMounted(async () => {
     initTheme() // 应用已保存的明暗主题（system 模式监听系统切换）
     refreshPathStatus()
     setupDragDrop()
+    // 插件窗口写入条目后通知主窗口刷新（两个 WebView 不共享内存）
+    const { listen } = await import('@tauri-apps/api/event')
+    await listen('entries:changed', reloadFromHost)
   } catch (e) {
     console.error('初始化失败', e)
     loading.value = false
@@ -226,15 +252,17 @@ onMounted(async () => {
         />
       </aside>
 
-      <!-- 侧导航折叠/展开按钮（常驻，位于侧导航右边线上垂直居中） -->
+      <!-- 侧导航折叠/展开按钮（外观样式可在 设置→外观 切换） -->
       <button
         v-if="hasSubCategories"
         class="sidebar-toggle"
-        :class="{ 'sidebar-collapsed': !showSidebar }"
+        :class="['style-' + sidebarToggleStyle, { 'sidebar-collapsed': !showSidebar }]"
         :title="showSidebar ? t('nav.side.hide') : t('nav.side.show')"
         @click="toggleSidebar"
       >
-        <span>{{ showSidebar ? '◀' : '▶' }}</span>
+        <svg class="sidebar-toggle-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M9.8 3.6 5.4 8l4.4 4.4" />
+        </svg>
       </button>
 
       <!-- 内容区 -->
@@ -244,7 +272,7 @@ onMounted(async () => {
 
         <!-- 空状态 -->
         <div class="empty-state" v-if="currentEntries.length === 0 && !state.searchQuery">
-          <div class="empty-icon">📂</div>
+          <AppIcon name="FolderOpen" :size="40" class="empty-icon" />
           <div class="empty-text">{{ t('main.emptyCategory') }}</div>
           <div style="margin-top: 12px;">
             <button class="btn btn-primary" @click="dialogs.openEntryEditor(null)">+ {{ t('main.addItem') }}</button>
@@ -253,20 +281,27 @@ onMounted(async () => {
 
         <!-- 搜索空结果 -->
         <div class="empty-state" v-else-if="currentEntries.length === 0 && state.searchQuery">
-          <div class="empty-icon">🔍</div>
+          <AppIcon name="Search" :size="40" class="empty-icon" />
           <div class="empty-text">{{ t('main.emptySearch', { query: state.searchQuery }) }}</div>
         </div>
 
-        <!-- 动态视图组件 -->
-        <component :is="viewComponent"
-          v-else
-          v-bind="viewBindings"
-          @launch="handleLaunch"
-          @edit="dialogs.openEntryEditor($event)"
-          @contextmenu="openEntryContextMenu"
-          @toggle-select="(id: string) => toggleInSet(state.selectedIds, id)"
-        />
+        <!-- 动态视图组件（切换视图/分类时柔和淡入） -->
+        <template v-else>
+          <Transition name="view-fade" mode="out-in">
+            <component :is="viewComponent"
+              :key="currentViewMode + ':' + (state.currentCategoryId || '') + ':' + state.searchQuery"
+              v-bind="viewBindings"
+              @launch="handleLaunch"
+              @edit="dialogs.openEntryEditor($event)"
+              @contextmenu="openEntryContextMenu"
+              @toggle-select="(id: string) => toggleInSet(state.selectedIds, id)"
+            />
+          </Transition>
+        </template>
       </main>
+
+      <!-- 右侧插件抽屉：贴 app-body 右缘，从右向左拉出，列出所有插件 -->
+      <PluginDrawer @open-settings="openSettings('plugins')" />
     </div>
 
     <!-- 底部菜单栏（常驻，不受侧导航显隐影响） -->
@@ -280,8 +315,7 @@ onMounted(async () => {
         @manage-categories="dialogs.openCatManager()"
         @manage-environments="showEnvManager = true"
         @scan-directory="showScanDialog = true"
-        @import-bookmarks="showBookmarkDialog = true"
-        @open-settings="showSettingsDialog = true"
+        @open-settings="openSettings()"
       />
     </footer>
 
@@ -323,7 +357,7 @@ onMounted(async () => {
       <div class="dialog provider-choice-dialog">
         <div class="dialog-header">
           <span>{{ t('main.providerChoice.title') }}</span>
-          <button class="btn btn-icon" @click="showProviderChoiceDialog = false">✕</button>
+          <button class="btn btn-icon" @click="showProviderChoiceDialog = false"><AppIcon name="X" :size="14" /></button>
         </div>
         <div class="dialog-body">
           <p class="provider-choice-title">{{ providerChoiceEntry?.name }}</p>
@@ -341,11 +375,6 @@ onMounted(async () => {
         </div>
       </div>
     </div>
-    <BookmarkImportDialog
-      v-if="showBookmarkDialog"
-      @close="showBookmarkDialog = false"
-      @imported="handleBookmarksImported"
-    />
     <DeleteCategoryDialog
       v-if="deleteCatId"
       :category-id="deleteCatId"
@@ -354,6 +383,7 @@ onMounted(async () => {
     />
     <SettingsDialog
       v-if="showSettingsDialog"
+      :initial-tab="settingsTab"
       @close="showSettingsDialog = false"
     />
     <AboutDialog
@@ -364,7 +394,7 @@ onMounted(async () => {
     <!-- 拖拽添加遮罩 -->
     <div class="drop-overlay" v-if="dropOverlayVisible">
       <div class="drop-overlay-box">
-        <div class="drop-overlay-icon">⬇</div>
+        <AppIcon name="Download" :size="44" class="drop-overlay-icon" />
         <div class="drop-overlay-text">{{ t('main.dropHint') }}</div>
       </div>
     </div>
@@ -401,45 +431,209 @@ onMounted(async () => {
 .app-sidebar {
   width: 180px;
   flex-shrink: 0;
-  background: var(--gradient-nav);
-  border-right: 1px solid var(--color-border);
+  background: var(--color-bg-sidebar);
   overflow-y: auto;
 }
 
-/* 侧导航折叠/展开按钮：贴在侧导航右边线，垂直居中 */
+/* ════════════════════════════════════════════
+   侧导航折叠/展开按钮（4 种外观，设置页可切换）
+   基类只管定位/居中/过渡，具体外形交给 .style-xxx
+   ════════════════════════════════════════════ */
 .sidebar-toggle {
   position: absolute;
   top: 50%;
   left: 180px;
-  transform: translateY(-50%);
+  transform: translate(-50%, -50%);
   z-index: 30;
-  width: 18px;
-  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-left: none;
-  border-radius: 0 6px 6px 0;
-  background: var(--color-bg-card, var(--color-bg));
-  color: var(--color-text-secondary);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-tertiary);
   cursor: pointer;
-  transition: background var(--transition), color var(--transition);
-  font-size: 10px;
-  line-height: 1;
+  line-height: 0;
+  transition: opacity 0.18s ease, color 0.18s ease, background 0.18s ease,
+    border-color 0.18s ease, box-shadow 0.18s ease, width 0.18s ease,
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 }
 
-.sidebar-toggle:hover {
-  background: var(--color-primary);
-  color: #fff;
+.sidebar-toggle-icon {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* 已折叠时贴左边缘 */
-.sidebar-toggle.sidebar-collapsed {
+/* 折叠后箭头翻转指向右侧 */
+.sidebar-toggle.sidebar-collapsed .sidebar-toggle-icon {
+  transform: rotate(180deg);
+}
+
+/* ─── ① circle：悬浮圆钮（默认，平时隐形，进窗口半隐）─── */
+.style-circle {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 50%;
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-1);
+  opacity: 0;
+}
+
+.app-body:hover .style-circle {
+  opacity: 0.5;
+}
+
+.style-circle:hover,
+.app-body:hover .style-circle:hover {
+  opacity: 1;
+  color: var(--color-primary);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-2);
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.style-circle:active {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+
+.style-circle.sidebar-collapsed {
+  left: 6px;
+  transform: translate(0, -50%);
+}
+
+.style-circle.sidebar-collapsed:hover {
+  transform: translate(0, -50%) scale(1.1);
+}
+
+.style-circle.sidebar-collapsed:active {
+  transform: translate(0, -50%) scale(0.94);
+}
+
+/* ─── ② ghost：极简箭头（无底无边，常显淡箭头，悬停浮出柔和底板）─── */
+.style-ghost {
+  width: 24px;
+  height: 32px;
+  border-radius: 7px;
+  opacity: 0.38;
+}
+
+.style-ghost .sidebar-toggle-icon {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.6;
+}
+
+.style-ghost:hover {
+  opacity: 1;
+  color: var(--color-primary);
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-1);
+}
+
+.style-ghost:active {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+
+.style-ghost.sidebar-collapsed {
+  left: 4px;
+  transform: translate(0, -50%);
+}
+
+.style-ghost.sidebar-collapsed:active {
+  transform: translate(0, -50%) scale(0.94);
+}
+
+/* ─── ③ tab：贴边凸耳（贴在侧栏右边线，只右侧圆角，常显）─── */
+.style-tab {
+  transform: translateY(-50%);
+  width: 15px;
+  height: 42px;
+  border: 1px solid var(--color-border-light);
+  border-left: none;
+  border-radius: 0 9px 9px 0;
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-1);
+  opacity: 0.75;
+}
+
+.style-tab .sidebar-toggle-icon {
+  width: 10px;
+  height: 10px;
+  stroke-width: 1.9;
+}
+
+.style-tab:hover {
+  opacity: 1;
+  width: 18px;
+  color: var(--color-primary);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-2);
+}
+
+.style-tab:active {
+  transform: translateY(-50%) scaleY(0.94);
+}
+
+.style-tab.sidebar-collapsed {
   left: 0;
-  border-left: 1px solid var(--color-border);
-  border-radius: 0 6px 6px 0;
+  transform: translateY(-50%);
+}
+
+/* ─── ④ pill：悬浮胶囊（分割线上的细竖胶囊，常显，最轻）─── */
+.style-pill {
+  width: 14px;
+  height: 34px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 999px;
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-1);
+  opacity: 0.55;
+}
+
+.style-pill .sidebar-toggle-icon {
+  width: 9px;
+  height: 9px;
+  stroke-width: 2;
+}
+
+.style-pill:hover {
+  opacity: 1;
+  color: var(--color-primary);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-2);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.style-pill:active {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+
+.style-pill.sidebar-collapsed {
+  left: 8px;
+  transform: translate(0, -50%);
+}
+
+.style-pill.sidebar-collapsed:hover {
+  transform: translate(0, -50%) scale(1.06);
+}
+
+.style-pill.sidebar-collapsed:active {
+  transform: translate(0, -50%) scale(0.94);
+}
+
+.sidebar-toggle.sidebar-collapsed:active {
+  transform: translate(0, -50%) scale(0.94);
+}
+
+.sidebar-toggle.sidebar-collapsed .sidebar-toggle-icon {
+  transform: rotate(180deg);
 }
 
 .app-footer {
@@ -449,11 +643,26 @@ onMounted(async () => {
 .app-content {
   flex: 1;
   overflow-y: auto;
-  padding: 16px 20px;
+  padding: 18px 22px;
   display: flex;
   flex-direction: column;
   /* 容器查询：子级按内容区实际宽度响应（自动扣除侧导航宽度） */
   container-type: inline-size;
+}
+
+/* 切换视图/分类时的柔和淡入 */
+.view-fade-enter-active {
+  transition: opacity 0.16s ease-out, transform 0.16s var(--ease-out);
+}
+.view-fade-leave-active {
+  transition: opacity 0.1s ease-in;
+}
+.view-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.view-fade-leave-to {
+  opacity: 0;
 }
 
 .loading-screen {
@@ -535,7 +744,7 @@ onMounted(async () => {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(79, 131, 245, 0.12);
+  background: var(--color-primary-glow);
   border: 2px dashed var(--color-primary);
   display: flex;
   align-items: center;
@@ -545,11 +754,11 @@ onMounted(async () => {
 
 .drop-overlay-box {
   background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-xl);
   padding: 28px 48px;
   text-align: center;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-3);
 }
 
 .drop-overlay-icon {

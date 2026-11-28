@@ -1,0 +1,31 @@
+{
+  "api_version": 2,
+  "id": "steam",
+  "name": "Steam 游戏",
+  "version": "2.0.0",
+  "description": "扫描 Steam 库中已安装的游戏，带图标与封面导入启动器；启动走 steam:// 协议",
+  "runtime": "python",
+  "command": "python",
+  "args": ["main.py"],
+  "health_path": "/health",
+  "provides": ["scan", "scan_item"],
+  "permissions": ["api:basic", "api:read", "config:self", "api:window", "api:entries"],
+  "window": {
+    "enabled": true,
+    "entry": "index.html",
+    "width": 920,
+    "height": 680,
+    "title": "扫描 Steam 游戏"
+  },
+  "quickLaunch": [
+    { "id": "scan", "label": "扫描 Steam 游戏", "icon": "Gamepad2", "action": "window", "order": 10 }
+  ],
+  "settings": [
+    {
+      "key": "defaultCategory",
+      "type": "text",
+      "label": "默认目标分类 id（留空则每次手动选）",
+      "default": ""
+    }
+  ]
+}

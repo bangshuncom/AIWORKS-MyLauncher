@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { ref, onMounted } from 'vue'
 import { getVersion } from '@tauri-apps/api/app'
 
@@ -22,12 +23,12 @@ onMounted(async () => {
     <div class="dialog about-dialog">
       <div class="dialog-header">
         <span>关于</span>
-        <button class="btn btn-icon" @click="emit('close')">✕</button>
+        <button class="btn btn-icon" @click="emit('close')"><AppIcon name="X" :size="14" /></button>
       </div>
 
       <div class="dialog-body about-body">
         <div class="about-logo">
-          <div class="about-logo-icon">🪷</div>
+          <AppIcon name="Flower2" :size="40" class="about-logo-icon" />
         </div>
         <div class="about-name">MyLauncher</div>
         <div class="about-version">版本 {{ appVersion }}</div>
@@ -62,8 +63,8 @@ onMounted(async () => {
   width: 64px;
   height: 64px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #4f83f5 0%, #0078d4 100%);
-  box-shadow: 0 4px 16px rgba(79, 131, 245, 0.35);
+  background: var(--accent-gradient);
+  box-shadow: 0 6px 18px var(--color-primary-glow);
   display: flex;
   align-items: center;
   justify-content: center;

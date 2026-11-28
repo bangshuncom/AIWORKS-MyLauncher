@@ -23,7 +23,6 @@ use windows::{
 
 use crate::assets::*;
 use crate::autorun::*;
-use crate::bookmarks::*;
 use crate::defaults::*;
 use crate::favicon::*;
 use crate::icons::*;
@@ -127,11 +126,15 @@ fn migrate_legacy_entries(entries: &mut [Entry]) {
 pub fn load_all_data() -> Result<AllData, String> {
     let data_dir = get_data_dir()?;
 
-    let config: AppConfig = read_json_file(&data_dir.join("config.json")).unwrap_or_else(|_| default_config());
+    let mut config: AppConfig = read_json_file(&data_dir.join("config.json")).unwrap_or_else(|_| default_config());
     let environments: Vec<Environment> = read_json_file(&data_dir.join("environments.json")).unwrap_or_default();
-    let categories: Vec<Category> = read_json_file(&data_dir.join("categories.json")).unwrap_or_default();
+    let mut categories: Vec<Category> = read_json_file(&data_dir.join("categories.json")).unwrap_or_default();
     let mut entries: Vec<Entry> = read_json_file(&data_dir.join("entries.json")).unwrap_or_default();
     migrate_legacy_entries(&mut entries);
+    // emoji → Lucide 图标名迁移（内存中转换，下次保存时自然落盘）
+    crate::icon_names::migrate_config(&mut config);
+    for cat in &mut categories { crate::icon_names::migrate_category(cat); }
+    for entry in &mut entries { crate::icon_names::migrate_entry(entry); }
 
     Ok(AllData {
         config,

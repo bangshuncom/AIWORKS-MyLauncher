@@ -4,7 +4,7 @@
 
 import type { Entry } from '@/types'
 import { state } from '@/store'
-import { getIconPath, getIconEmoji, getCoverPath, hoverTip } from '@/utils/entryDisplay'
+import { getIconPath, getFallbackIcon, getCoverPath, hoverTip } from '@/utils/entryDisplay'
 
 export interface EntryViewProps {
   entries: Entry[]
@@ -46,5 +46,5 @@ export function useEntryView(props: EntryViewProps, emit: EntryViewEmits) {
     else emit('launch', entry)
   }
 
-  return { getIconPath, getIconEmoji, getCoverPath, onHoverCheck, onContextMenu, pathExists, onDoubleClick, hoverTip }
+  return { getIconPath, getFallbackIcon, getCoverPath, onHoverCheck, onContextMenu, pathExists, onDoubleClick, hoverTip }
 }

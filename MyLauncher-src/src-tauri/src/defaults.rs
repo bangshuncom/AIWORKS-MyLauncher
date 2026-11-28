@@ -23,7 +23,6 @@ use windows::{
 
 use crate::assets::*;
 use crate::autorun::*;
-use crate::bookmarks::*;
 use crate::favicon::*;
 use crate::icons::*;
 use crate::icons_refresh::*;
@@ -127,10 +126,15 @@ pub(crate) fn default_config() -> AppConfig {
         favicon_api_sources: default_favicon_api_sources(),
         theme: default_theme(),
         sidebar_collapsed: false,
+        accent_color: default_accent_color(),
+        sidebar_toggle_style: default_sidebar_toggle_style(),
+        ui_skin: default_ui_skin(),
         card_cover_ratio: default_card_cover_ratio(),
         masonry_max_height: default_masonry_max_height(),
         language: default_language(),
         disabled_plugins: Vec::new(),
+        plugin_permissions: HashMap::new(),
+        plugin_python_path: String::new(),
     }
 }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { useEntryView, type EntryViewProps, type EntryViewEmits } from '@/composables/useEntryView'
 import EntryCheckbox from '@/components/entry/EntryCheckbox.vue'
 import EntryAdminBadge from '@/components/entry/EntryAdminBadge.vue'
@@ -35,14 +36,14 @@ const { onHoverCheck, onContextMenu, pathExists, onDoubleClick, hoverTip } = use
       <!-- 管理员标识 -->
       <EntryAdminBadge v-if="entry.run_as_admin" :top="4" :right="24" :size="12" />
 
-      <!-- 图标 -->
+      <!-- 图标（柔光底板） -->
       <div class="icon-wrapper">
-        <EntryIcon :entry="entry" :size="48" :emoji-size="38" :fallback-size="20" show-initial />
+        <EntryIcon :entry="entry" :size="52" :plate-radius="14" plate show-initial />
       </div>
 
       <!-- 名称 -->
       <span class="icon-name">{{ entry.name }}</span>
-      <span v-if="!pathExists(entry)" class="icon-status">⚠</span>
+      <AppIcon v-if="!pathExists(entry)" name="TriangleAlert" :size="12" class="icon-status" />
     </div>
   </div>
 </template>
@@ -50,8 +51,8 @@ const { onHoverCheck, onContextMenu, pathExists, onDoubleClick, hoverTip } = use
 <style scoped>
 .icon-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
   padding: 4px 0 20px;
 }
 
@@ -59,31 +60,46 @@ const { onHoverCheck, onContextMenu, pathExists, onDoubleClick, hoverTip } = use
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 12px 8px;
-  border-radius: var(--radius-md);
+  gap: 8px;
+  padding: 14px 8px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: all var(--transition);
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition),
+    background var(--transition);
   position: relative;
   text-align: center;
 }
 
 .icon-cell:hover {
-  background: var(--color-bg-hover);
+  background: var(--color-bg-card);
+  border-color: var(--color-border-light);
+  box-shadow: var(--shadow-2);
+  transform: translateY(-2px);
+}
+
+.icon-cell:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.icon-cell.path-invalid {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
 }
 
 .icon-cell.path-invalid .icon-wrapper {
-  filter: grayscale(1) opacity(0.5);
+  filter: grayscale(0.6) opacity(0.7);
 }
 
 .icon-cell.selected {
   background: var(--color-primary-bg);
+  border-color: var(--color-primary);
   box-shadow: 0 0 0 2px var(--color-primary);
 }
 
 .icon-wrapper {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;

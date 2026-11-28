@@ -23,7 +23,6 @@ use windows::{
 
 use crate::assets::*;
 use crate::autorun::*;
-use crate::bookmarks::*;
 use crate::defaults::*;
 use crate::favicon::*;
 use crate::icons::*;
@@ -215,7 +214,7 @@ pub(crate) struct BatchIconSummary {
 /// url 类型 favicon 链全失败记为 skipped（保持原图标不变）；其余类型失败记 failed。
 /// 事件：batch-icon-progress（单条完成，payload 含 done/total 与单条结果）。
 ///
-/// ⚠️ 必须保持 async：Tauri 同步命令跑在主线程，本函数内部 join 全部工作线程，
+/// 注意：必须保持 async：Tauri 同步命令跑在主线程，本函数内部 join 全部工作线程，
 /// 500 条 × 最坏 6 秒/条 会把主线程完全堵死（窗口假死、进度事件送不进前端）。
 /// 用 spawn_blocking 把整个批量过程丢进阻塞线程池，主线程保持响应。
 #[command]

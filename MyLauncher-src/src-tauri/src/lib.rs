@@ -9,6 +9,7 @@
 #![allow(unused_imports)]
 
 mod models;
+mod icon_names;
 mod defaults;
 mod paths;
 mod storage;
@@ -17,10 +18,9 @@ mod icons;
 mod icons_refresh;
 mod icons_system;
 mod scan;
-mod plugin_host;
+mod plugin_v2;
 mod import;
 mod favicon;
-mod bookmarks;
 mod assets;
 mod autorun;
 mod lang;
@@ -56,10 +56,10 @@ use crate::icons::*;
 use crate::icons_refresh::*;
 use crate::icons_system::*;
 use crate::scan::*;
-use crate::plugin_host::*;
+use crate::plugin_v2::comm::*;
+use crate::plugin_v2::provider::{open_plugins_dir, scan_provider_item};
 use crate::import::*;
 use crate::favicon::*;
-use crate::bookmarks::*;
 use crate::assets::*;
 use crate::autorun::*;
 use crate::lang::*;
@@ -204,6 +204,10 @@ pub fn run() {
             // 托盘菜单项存入 app state，供 setup 外的窗口事件闭包更新文案
             app.manage(TrayState { show_item });
 
+            // ─── 插件系统 v2：只开本地网关，插件窗口打开时才拉起插件 ───
+            // 必须放在窗口显示之后：网关失败只写日志，不阻塞主界面
+            crate::plugin_v2::boot(app.handle().clone());
+
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -253,20 +257,16 @@ pub fn run() {
             get_file_info,
             resolve_lnk,
             scan_directory,
-            list_plugins,
             scan_provider_item,
             open_plugins_dir,
             import_scan_items,
             convert_path_mode,
             copy_file_to_assets,
             fetch_favicon,
-            parse_bookmarks,
             list_appx_apps,
             extract_appx_icon,
             extract_system_icon,
             open_in_explorer,
-            scan_orphan_assets,
-            clean_orphan_assets,
             cleanup_deleted_assets,
             refresh_entry_icon,
             batch_refresh_icons,
@@ -276,8 +276,35 @@ pub fn run() {
             list_languages,
             read_language,
             open_lang_dir,
-            set_window_title
+            set_window_title,
+            plugin_v2_list,
+            plugin_v2_start,
+            plugin_v2_stop,
+            plugin_v2_logs,
+            plugin_v2_call,
+            plugin_v2_get_config,
+            plugin_v2_set_config,
+            plugin_v2_open_window,
+            plugin_v2_close_window,
+            plugin_v2_set_grants,
+            plugin_v2_set_enabled,
+            plugin_v2_selfcheck,
+            plugin_v2_gateway_url,
+            plugin_v2_pyenv_info,
+            plugin_v2_pyenv_set_path,
+            plugin_v2_permission_catalog,
+            plugin_v2_platforms,
+            plugin_v2_quick_actions,
+            plugin_v2_drawer_items,
+            plugin_v2_set_quick_visible,
+            plugin_v2_run_quick_action
         ])
-        .run(tauri::generate_context!())
-        .expect("MyLauncher 启动失败");
+        .build(tauri::generate_context!())
+        .expect("MyLauncher 启动失败")
+        .run(|_app, event| {
+            // 宿主退出前回收所有插件子进程，避免留下孤儿 Python 进程
+            if matches!(event, tauri::RunEvent::Exit) {
+                crate::plugin_v2::shutdown();
+            }
+        });
 }

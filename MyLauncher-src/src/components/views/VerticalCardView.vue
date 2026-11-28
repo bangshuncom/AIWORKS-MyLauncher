@@ -52,7 +52,7 @@ const coverPaddingTop = computed(() => {
         <div class="v-card-cover-box" :style="{ paddingTop: coverPaddingTop }">
           <img v-if="getCoverPath(entry)" :src="getCoverPath(entry)" alt="cover" @error="onImgError" @load="onImgLoad" />
           <div v-else class="v-card-cover-fallback">
-            <EntryIcon :entry="entry" :size="48" :emoji-size="46" :fallback-size="36" show-initial />
+            <EntryIcon :entry="entry" :size="56" :plate-radius="16" plate show-initial />
           </div>
         </div>
       </div>
@@ -77,31 +77,41 @@ const coverPaddingTop = computed(() => {
 
 .v-card {
   background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
   overflow: hidden;
   cursor: pointer;
-  transition: all var(--transition);
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
   position: relative;
 }
 
 .v-card:hover {
-  box-shadow: 0 4px 12px var(--color-shadow-strong);
-  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+  border-color: var(--color-border);
+  transform: translateY(-3px);
+}
+
+.v-card:active {
+  transform: translateY(-1px) scale(0.995);
 }
 
 .v-card.path-invalid {
   border-color: var(--color-danger);
 }
 
+.v-card.path-invalid .v-card-cover {
+  filter: grayscale(0.55) opacity(0.8);
+}
+
 .v-card.selected {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary), var(--shadow-2);
 }
 
 .v-card-cover {
   width: 100%;
-  background: var(--color-bg-sidebar);
+  background: var(--color-bg-hover);
   overflow: hidden;
   position: relative;
 }

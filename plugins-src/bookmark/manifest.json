@@ -1,0 +1,25 @@
+{
+  "api_version": 2,
+  "id": "bookmark",
+  "name": "书签导入",
+  "version": "0.2.0",
+  "description": "把浏览器导出的书签 HTML 解析成条目，按文件夹层级建分类后导入",
+  "runtime": "python",
+  "command": "python",
+  "args": ["main.py"],
+  "health_path": "/health",
+  "permissions": ["api:basic", "api:read", "config:self", "api:window", "api:entries"],
+  "window": {
+    "enabled": true,
+    "entry": "index.html",
+    "width": 900,
+    "height": 640,
+    "title": "导入浏览器书签"
+  },
+  "quickLaunch": [
+    { "id": "import", "label": "导入书签", "icon": "Bookmark", "action": "window", "order": 20 }
+  ],
+  "settings": [
+    { "key": "defaultCategory", "type": "text", "label": "默认目标分类 id（留空则每次手动选）", "default": "" }
+  ]
+}

@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { state, getVisibleTopCategories, getCategoryById, resolveAssetUrl } from '@/store'
 import CategoryIcon from '@/components/CategoryIcon.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { onImgError } from '@/composables/useImageFallback'
 import { useI18n } from '@/composables/useI18n'
 
@@ -17,8 +18,8 @@ const searchQuery = ref('')
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
 // ─── LOGO 动态渲染 ───
-const logoIcon = computed(() => state.config.logo_icon || '🪷')
-const logoIconType = computed(() => (state.config.logo_icon_type === 'custom' ? 'custom' : 'emoji'))
+const logoIcon = computed(() => state.config.logo_icon || 'Flower2')
+const logoIconType = computed(() => (state.config.logo_icon_type === 'custom' ? 'custom' : 'lucide'))
 const logoIconUrl = computed(() => {
   if (logoIconType.value === 'custom' && state.config.logo_icon) {
     return resolveAssetUrl(state.config.logo_icon)
@@ -140,7 +141,7 @@ function clearSearch() {
       <template v-else>
         <div class="brand-logo">
           <img v-if="logoIconUrl" :src="logoIconUrl" class="brand-logo-img" alt="LOGO" @error="onImgError" />
-          <span v-else>{{ logoIcon }}</span>
+          <AppIcon v-else :name="logoIcon" :size="26" />
         </div>
         <span class="brand-name">{{ logoText }}</span>
         <span class="brand-divider"></span>
@@ -177,7 +178,7 @@ function clearSearch() {
           @input="onSearch"
           @keydown.enter="submitSearch"
         />
-        <button v-if="searchQuery" class="search-clear" :title="t('nav.top.clearSearch')" @click="clearSearch">✕</button>
+        <button v-if="searchQuery" class="search-clear" :title="t('nav.top.clearSearch')" @click="clearSearch"><AppIcon name="X" :size="13" /></button>
         <span class="search-divider"></span>
         <button class="search-submit" :title="t('nav.top.search')" @click="submitSearch">
           <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
@@ -195,10 +196,10 @@ function clearSearch() {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 20px 0 0;
-  height: 56px;
-  background: var(--gradient-top);
-  border-bottom: 1px solid var(--color-border);
+  padding: 0 18px 0 0;
+  height: 58px;
+  background: var(--color-bg-card);
+  border-bottom: 1px solid var(--color-border-light);
   flex-shrink: 0;
 }
 
@@ -211,7 +212,6 @@ function clearSearch() {
   width: 180px;
   height: 100%;
   padding-left: 18px;
-  border-right: 1px solid var(--color-border);
   box-sizing: border-box;
   user-select: none;
 }
@@ -224,9 +224,9 @@ function clearSearch() {
 .brand-logo {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #4f83f5 0%, #0078d4 100%);
-  box-shadow: 0 2px 8px rgba(79, 131, 245, 0.35);
+  border-radius: 11px;
+  background: var(--accent-gradient);
+  box-shadow: 0 3px 10px var(--color-primary-glow);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -244,13 +244,12 @@ function clearSearch() {
 
 .brand-name {
   font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  background: linear-gradient(120deg, var(--color-text) 30%, var(--color-primary) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  color: var(--color-text);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-divider {
@@ -290,19 +289,19 @@ function clearSearch() {
 }
 
 .nav-tab {
-  padding: 7px 16px;
-  border: none;
+  padding: 7px 14px;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: 13.5px;
+  font-size: 13px;
   cursor: pointer;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   white-space: nowrap;
-  transition: all var(--transition);
+  transition: background var(--transition), color var(--transition), box-shadow var(--transition),
+    border-color var(--transition);
   display: flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid transparent;
 }
 
 .nav-tab-icon {
@@ -317,16 +316,16 @@ function clearSearch() {
 }
 
 .nav-tab:hover {
-  background: rgba(0, 120, 212, 0.07);
+  background: var(--color-bg-hover);
   color: var(--color-text);
 }
 
 .nav-tab.active {
   background: var(--color-primary-bg);
-  border-color: rgba(0, 120, 212, 0.25);
+  border-color: transparent;
   color: var(--color-primary-dark);
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--color-primary);
+  box-shadow: none;
 }
 
 .nav-toolbar {
@@ -342,22 +341,24 @@ function clearSearch() {
 .search-bar {
   display: inline-flex;
   align-items: center;
-  height: 32px;
+  height: 34px;
   width: 210px;
-  padding: 0 3px 0 11px;
-  border-radius: var(--radius-md);
-  background: var(--color-bg-sidebar);
+  padding: 0 4px 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-hover);
   border: 1px solid transparent;
   box-sizing: border-box;
-  transition: all var(--transition);
+  transition: background var(--transition), border-color var(--transition), box-shadow var(--transition),
+    width var(--transition);
 }
 .search-bar:hover {
-  background: var(--color-bg-hover);
+  background: var(--color-bg-sidebar);
+  border-color: var(--color-border-light);
 }
 .search-bar:focus-within {
   background: var(--color-bg-card);
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.12);
+  box-shadow: 0 0 0 3px var(--color-primary-glow);
   width: 250px;
 }
 
@@ -387,14 +388,14 @@ function clearSearch() {
   height: 20px;
   margin-left: 4px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
   background: transparent;
   color: var(--color-text-tertiary);
   font-size: 10.5px;
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
-  transition: all var(--transition);
+  transition: background var(--transition), color var(--transition);
 }
 .search-clear:hover {
   background: var(--color-bg-hover);
@@ -410,23 +411,23 @@ function clearSearch() {
   flex-shrink: 0;
 }
 
-/* 搜索按钮：放大镜用 SVG 线条图标，与 ✕ 同为细线条文本级视觉，跟随主题变色 */
+/* 搜索按钮：放大镜用 SVG 线条图标，与关闭图标同为细线条文本级视觉，跟随主题变色 */
 .search-submit {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
   flex-shrink: 0;
-  transition: all var(--transition);
+  transition: background var(--transition), color var(--transition);
 }
 .search-submit:hover {
-  background: rgba(0, 120, 212, 0.1);
+  background: var(--color-primary-bg);
   color: var(--color-primary);
 }
 .search-submit:active {

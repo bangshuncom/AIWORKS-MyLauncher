@@ -4,7 +4,7 @@
 // ════════════════════════════════════════════
 
 import { ref } from 'vue'
-import type { Entry, EntryType } from '@/types'
+import type { Entry, EntryType, SettingsTabId } from '@/types'
 
 export function useDialogs() {
   const showEntryEditor = ref(false)
@@ -14,8 +14,9 @@ export function useDialogs() {
   const showEnvManager = ref(false)
   const showCatManager = ref(false)
   const showScanDialog = ref(false)
-  const showBookmarkDialog = ref(false)
   const showSettingsDialog = ref(false)
+  /** 打开设置时要定位到的 Tab（默认外观） */
+  const settingsTab = ref<SettingsTabId>('appearance')
   const showAboutDialog = ref(false)
 
   const deleteCatId = ref<string | null>(null)
@@ -33,6 +34,12 @@ export function useDialogs() {
     editingEntry.value = entry
     editingEntryType.value = entry?.type ?? 'program'
     showEntryEditor.value = true
+  }
+
+  /** 打开设置对话框并定位到指定 Tab */
+  function openSettings(tab: SettingsTabId = 'appearance') {
+    settingsTab.value = tab
+    showSettingsDialog.value = true
   }
 
   function openCatManager(editId?: string, newParentId?: string | null) {
@@ -55,10 +62,10 @@ export function useDialogs() {
 
   return {
     showEntryEditor, editingEntry, editingEntryType,
-    showEnvManager, showCatManager, showScanDialog, showBookmarkDialog,
-    showSettingsDialog, showAboutDialog,
+    showEnvManager, showCatManager, showScanDialog,
+    showSettingsDialog, settingsTab, showAboutDialog,
     deleteCatId, catManagerEditId, catManagerNewParentId,
     showProviderChoiceDialog, providerChoiceEntry,
-    openEntryEditor, openCatManager, closeCatManager, openAboutAndUnlock,
+    openEntryEditor, openSettings, openCatManager, closeCatManager, openAboutAndUnlock,
   }
 }

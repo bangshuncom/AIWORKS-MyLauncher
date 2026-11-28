@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { useEntryView, type EntryViewProps, type EntryViewEmits } from '@/composables/useEntryView'
 import { onImgError, onImgLoad } from '@/composables/useImageFallback'
 import EntryCheckbox from '@/components/entry/EntryCheckbox.vue'
@@ -33,28 +34,23 @@ const { getCoverPath, onHoverCheck, onContextMenu, pathExists, onDoubleClick } =
       <!-- 管理员标识 -->
       <EntryAdminBadge v-if="entry.run_as_admin" :top="4" :right="32" :size="14" />
 
-      <!-- 封面图 -->
+      <!-- 封面 / 柔光底板图标 -->
       <div class="h-card-cover">
         <img v-if="getCoverPath(entry)" :src="getCoverPath(entry)" alt="cover" @error="onImgError" @load="onImgLoad" />
-        <div v-else class="h-card-cover-fallback">
-          <EntryIcon :entry="entry" :size="36" :emoji-size="34" :fallback-size="28" show-initial />
-        </div>
+        <EntryIcon v-else :entry="entry" :size="66" :plate-radius="16" plate show-initial />
       </div>
 
       <!-- 右侧信息 -->
       <div class="h-card-info">
-        <div class="h-card-header">
-          <EntryIcon :entry="entry" :size="18" :emoji-size="17" />
-          <span class="h-card-name">{{ entry.name }}</span>
-        </div>
+        <span class="h-card-name">{{ entry.name }}</span>
         <!-- 网址类型：标题下显示 URL -->
-        <div v-if="entry.type === 'url' && entry.url" class="h-card-url">{{ entry.url }}</div>
+        <span v-if="entry.type === 'url' && entry.url" class="h-card-url">{{ entry.url }}</span>
         <div class="h-card-meta">
           <span v-if="entry.tags.length" class="h-card-tags">
             <span v-for="tag in entry.tags.slice(0, 3)" :key="tag" class="tag">{{ tag }}</span>
           </span>
           <span v-if="entry.notes" class="h-card-notes">{{ entry.notes }}</span>
-          <span v-if="!pathExists(entry)" class="status-invalid">⚠ 路径失效</span>
+          <span v-if="!pathExists(entry)" class="status-invalid"><AppIcon name="TriangleAlert" :size="12" /> 路径失效</span>
         </div>
       </div>
     </div>
@@ -72,75 +68,80 @@ const { getCoverPath, onHoverCheck, onContextMenu, pathExists, onDoubleClick } =
 
 .h-card {
   display: flex;
+  align-items: center;
+  gap: 12px;
   background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  padding: 10px;
   cursor: pointer;
-  transition: all var(--transition);
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition),
+    background var(--transition);
   position: relative;
-  height: 80px;
+  height: 90px;
   min-width: 0; /* 允许内容收缩，防止溢出 */
 }
 
 .h-card:hover {
-  box-shadow: 0 2px 8px var(--color-shadow-strong);
-  border-color: var(--color-primary-light);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+  border-color: var(--color-border);
+}
+
+.h-card:active {
+  transform: translateY(0) scale(0.995);
 }
 
 .h-card.path-invalid {
   border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+.h-card.path-invalid .h-card-cover {
+  filter: grayscale(0.55) opacity(0.75);
 }
 
 .h-card.selected {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px var(--color-primary);
+  background: var(--color-primary-bg);
+  box-shadow: 0 0 0 2px var(--color-primary), var(--shadow-2);
 }
 
 .h-card-cover {
-  width: 80px;
-  height: 100%;
-  background: var(--color-bg-sidebar);
+  width: 66px;
+  height: 66px;
+  border-radius: 16px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  overflow: hidden;
+  background: transparent;
 }
 
 .h-card-cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.h-card-cover-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
+  border-radius: 16px;
 }
 
 .h-card-info {
   flex: 1;
-  padding: 8px 14px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 4px;
+  padding-right: 6px;
   overflow: hidden;
 }
 
-.h-card-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .h-card-name {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
+  color: var(--color-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -148,8 +149,7 @@ const { getCoverPath, onHoverCheck, onContextMenu, pathExists, onDoubleClick } =
 
 .h-card-url {
   font-size: 11px;
-  color: var(--color-primary);
-  opacity: 0.85;
+  color: var(--color-text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -160,11 +160,13 @@ const { getCoverPath, onHoverCheck, onContextMenu, pathExists, onDoubleClick } =
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-height: 16px;
 }
 
 .h-card-tags {
   display: flex;
   gap: 4px;
+  overflow: hidden;
 }
 
 .h-card-notes {
@@ -178,5 +180,6 @@ const { getCoverPath, onHoverCheck, onContextMenu, pathExists, onDoubleClick } =
 .status-invalid {
   font-size: 11px;
   color: var(--color-danger);
+  font-weight: 500;
 }
 </style>

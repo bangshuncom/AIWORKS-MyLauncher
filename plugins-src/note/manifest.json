@@ -1,0 +1,23 @@
+{
+  "api_version": 2,
+  "id": "note",
+  "name": "便签",
+  "version": "0.1.0",
+  "description": "轻量便签：随手记录、置顶、换底色，自动保存到插件私有数据",
+  "runtime": "python",
+  "command": "python",
+  "args": ["main.py"],
+  "health_path": "/health",
+  "permissions": ["api:basic", "config:self", "api:window"],
+  "window": {
+    "enabled": true,
+    "entry": "index.html",
+    "width": 880,
+    "height": 640,
+    "title": "便签"
+  },
+  "quickLaunch": [
+    { "id": "open", "label": "便签", "icon": "NotebookPen", "action": "window", "order": 10 }
+  ],
+  "settings": []
+}

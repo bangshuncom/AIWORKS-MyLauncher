@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { state, getCurrentEntries, toggleBatchMode, selectAllCurrent, invertSelection, clearSelection, deleteEntries, moveEntriesToCategory, convertEntriesPathMode, refreshEntriesIcons, launchEntries } from '@/store'
 import BatchIconProgressDialog from '@/components/dialogs/BatchIconProgressDialog.vue'
@@ -143,7 +144,7 @@ function exitBatchMode() {
       <label class="batch-check" :title="t('batch.forceRefreshTip')">
         <input type="checkbox" v-model="forceIconRefresh" />{{ t('batch.forceRefresh') }}
       </label>
-      <button class="btn" @click="batchRefreshIcons" :disabled="converting || selectedCount === 0">🔄 {{ t('batch.refreshIcons') }}</button>
+      <button class="btn" @click="batchRefreshIcons" :disabled="converting || selectedCount === 0"><AppIcon name="RefreshCw" :size="13" /> {{ t('batch.refreshIcons') }}</button>
       <button class="btn btn-danger" @click="batchDelete" :disabled="selectedCount === 0">{{ t('batch.delete') }}</button>
       <button class="btn" @click="exitBatchMode">{{ t('batch.exit') }}</button>
     </div>

@@ -1,0 +1,23 @@
+{
+  "api_version": 2,
+  "id": "plan",
+  "name": "待办",
+  "version": "0.1.0",
+  "description": "分组待办清单：按逾期 / 今天 / 本周 / 以后 / 未安排自动归位，勾选即完成",
+  "runtime": "python",
+  "command": "python",
+  "args": ["main.py"],
+  "health_path": "/health",
+  "permissions": ["api:basic", "config:self"],
+  "window": {
+    "enabled": true,
+    "entry": "index.html",
+    "width": 920,
+    "height": 680,
+    "title": "待办"
+  },
+  "quickLaunch": [
+    { "id": "open", "label": "待办", "icon": "ClipboardList", "action": "window", "order": 10 }
+  ],
+  "settings": []
+}

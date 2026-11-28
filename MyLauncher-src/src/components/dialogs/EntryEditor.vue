@@ -2,12 +2,13 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { state, addEntry, updateEntry, resolveAssetUrl, bumpIconVersion, createEntryDraft } from '@/store'
 import * as api from '@/api'
-import type { Entry, EntryType, PluginInfo, ProviderInfo } from '@/types'
+import type { Entry, EntryType, PlatformInfo, ProviderInfo } from '@/types'
 import { pickAndCopyImage } from '@/composables/useAssetImagePicker'
 import PathModeFields from '@/components/PathModeFields.vue'
 import SystemAppPicker, { type SystemAppSelection } from '@/components/dialogs/SystemAppPicker.vue'
 import { SYSTEM_TOOLS, toolIconSource } from '@/data/systemTools'
-import { DEFAULT_TYPE_EMOJI } from '@/utils/entryDisplay'
+import { DEFAULT_TYPE_ICON } from '@/utils/entryDisplay'
+import AppIcon from '@/components/AppIcon.vue'
 import { onImgError, onImgLoad } from '@/composables/useImageFallback'
 
 const props = defineProps<{
@@ -22,15 +23,15 @@ const emit = defineEmits<{
   (e: 'saved'): void
 }>()
 
-/** 七种类型的展示信息（平台游戏由插件动态提供平台列表）；图标取自共用的类型默认图标表 */
-const TYPE_OPTIONS: { value: EntryType; label: string; icon: string }[] = [
-  { value: 'program', label: '程序', icon: DEFAULT_TYPE_EMOJI.program },
-  { value: 'url', label: '网址', icon: DEFAULT_TYPE_EMOJI.url },
-  { value: 'folder', label: '文件夹', icon: DEFAULT_TYPE_EMOJI.folder },
-  { value: 'file', label: '文件', icon: DEFAULT_TYPE_EMOJI.file },
-  { value: 'system', label: '系统功能', icon: DEFAULT_TYPE_EMOJI.system },
-  { value: 'appx', label: 'APPX 应用', icon: DEFAULT_TYPE_EMOJI.appx },
-  { value: 'provider', label: '平台游戏', icon: DEFAULT_TYPE_EMOJI.provider },
+/** 七种类型的展示信息（平台游戏由插件动态提供平台列表） */
+const TYPE_OPTIONS: { value: EntryType; label: string }[] = [
+  { value: 'program', label: '程序' },
+  { value: 'url', label: '网址' },
+  { value: 'folder', label: '文件夹' },
+  { value: 'file', label: '文件' },
+  { value: 'system', label: '系统功能' },
+  { value: 'appx', label: 'APPX 应用' },
+  { value: 'provider', label: '平台游戏' },
 ]
 
 function typeLabel(type: EntryType): string {
@@ -72,7 +73,7 @@ function correctLegacyType(e: Entry): EntryType {
   return 'program'
 }
 
-// 选择器回填：系统功能（真实系统图标，emoji 兜底）/ APPX 应用（真实图标）
+// 选择器回填：系统功能（真实系统图标，Lucide 兜底）/ APPX 应用（真实图标）
 function applySystemSelection(sel: SystemAppSelection) {
   form.value.name = sel.name
   form.value.relative_path = sel.target
@@ -83,8 +84,9 @@ function applySystemSelection(sel: SystemAppSelection) {
   form.value.working_directory = ''
   form.value.run_as_admin = false
   form.value.update_url = ''
-  if (sel.iconEmoji) {
-    form.value.icon = { type: 'emoji', source: sel.iconEmoji }
+  if (sel.iconName) {
+    // 系统工具用 Lucide 图标兜底
+    form.value.icon = { type: 'lucide', source: sel.iconName }
     form.value.icon_source = ''
   } else if (sel.iconPath) {
     form.value.icon = { type: 'extracted', source: sel.iconPath }
@@ -264,10 +266,10 @@ function clearCover() {
 
 // ─── 平台游戏：按平台 ID 查询 ───
 
-/** 支持按 ID 查询的插件列表（平台下拉来源，来自 list_plugins，不含平台特判） */
-const providerPlugins = ref<PluginInfo[]>([])
-/** 全部插件（含已停用），仅用于给"当前条目所属平台已停用"兜底标注 */
-const allPlugins = ref<PluginInfo[]>([])
+/** 全部平台扫描插件（v1/v2 由宿主合并，含已停用），用于下拉与状态标注 */
+const allPlatforms = ref<PlatformInfo[]>([])
+/** 平台下拉只列「可用且未停用」的插件：停用后不再新增该平台的条目 */
+const providerPlugins = computed(() => allPlatforms.value.filter(p => p.installed && p.enabled))
 const platformId = ref('')
 const providerItemId = ref('')
 const scanningProvider = ref(false)
@@ -277,13 +279,8 @@ const providerExePath = computed(() => form.value.absolute_paths[state.currentEn
 
 onMounted(async () => {
   try {
-    const plugins = await api.list_plugins()
-    allPlugins.value = plugins
-    // 平台下拉只列「可用且未停用」的插件：停用后不再新增该平台的条目
-    providerPlugins.value = plugins.filter(
-      p => p.status === 'ok' && p.capabilities.includes('scan_id') && p.enabled
-    )
-  } catch { /* 插件列表获取失败按无插件处理 */ }
+    allPlatforms.value = await api.plugin_v2_platforms()
+  } catch { /* 平台列表获取失败按无插件处理 */ }
 })
 
 // 编辑已有平台条目时，回显平台与条目 ID
@@ -300,7 +297,7 @@ const platformOptions = computed(() => {
   const opts = providerPlugins.value.map(p => ({ id: p.id, name: p.name, installed: true }))
   const current = form.value.provider?.id
   if (form.value.type === 'provider' && current && !opts.some(o => o.id === current)) {
-    const known = allPlugins.value.find(p => p.id === current && p.status === 'ok')
+    const known = allPlatforms.value.find(p => p.id === current)
     const label = known ? `${known.name}（已停用）` : `${current}（未安装）`
     opts.push({ id: current, name: label, installed: false })
   }
@@ -402,7 +399,7 @@ async function openUpdateUrl() {
   }
 }
 
-/** 系统功能条目的默认图标来源：优先条目自身的 icon_source，其次按清单反查（旧 emoji 条目升级） */
+/** 系统功能条目的默认图标来源：优先条目自身的 icon_source，其次按清单反查 */
 function resolveSystemIconSource(): string {
   const own = form.value.icon_source?.trim() || ''
   if (own) return own
@@ -547,7 +544,7 @@ const categoryOptions = computed(() => {
 
 const iconPathText = computed(() => {
   const icon = form.value.icon
-  if (icon.type === 'emoji' && icon.source) return `Emoji 图标：${icon.source}`
+  if (icon.type === 'lucide' && icon.source) return `图标：${icon.source}`
   if (icon.source) return icon.source
   return ''
 })
@@ -555,7 +552,7 @@ const iconPathText = computed(() => {
 // ─── 图标预览三态：图片 → emoji/类型默认图标 → 首字母占位 ───
 // 与列表里的 EntryIcon 同一套兜底逻辑：图片文件缺失或加载失败时不留空白预览框。
 const iconPreviewSrc = computed(() =>
-  form.value.icon.source && form.value.icon.type !== 'emoji'
+  form.value.icon.source && form.value.icon.type !== 'lucide'
     ? resolveAssetUrl(form.value.icon.source)
     : ''
 )
@@ -565,11 +562,11 @@ watch(iconPreviewSrc, () => { iconPreviewFailed.value = '' })
 const showIconPreviewImg = computed(
   () => !!iconPreviewSrc.value && iconPreviewFailed.value !== iconPreviewSrc.value
 )
-/** 预览兜底 emoji：用户 emoji 图标 → 当前类型的默认图标（网址 🌐 等） */
+/** 预览兜底图标：用户 Lucide 图标 → 当前类型的默认图标（网址 Globe 等） */
 const iconPreviewEmoji = computed(() =>
-  form.value.icon.type === 'emoji' && form.value.icon.source
+  form.value.icon.type === 'lucide' && form.value.icon.source
     ? form.value.icon.source
-    : DEFAULT_TYPE_EMOJI[form.value.type] || ''
+    : DEFAULT_TYPE_ICON[form.value.type] || ''
 )
 
 /** 重新提取按钮的悬浮提示（按类型说明提取来源） */
@@ -666,7 +663,7 @@ watch(() => form.value.type, (newType, oldType) => {
     <div class="dialog entry-editor-dialog">
       <div class="dialog-header">
         <span>{{ titleText }}</span>
-        <button class="btn btn-icon" @click="$emit('close')">✕</button>
+        <button class="btn btn-icon" @click="$emit('close')"><AppIcon name="X" :size="14" /></button>
       </div>
 
       <div class="dialog-body">
@@ -682,7 +679,7 @@ watch(() => form.value.type, (newType, oldType) => {
         <div class="form-row">
           <label class="form-label">类型</label>
           <select v-model="form.type" class="select">
-            <option v-for="opt in TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.icon }} {{ opt.label }}</option>
+            <option v-for="opt in TYPE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
         </div>
 
@@ -847,14 +844,13 @@ watch(() => form.value.type, (newType, oldType) => {
         <!-- 更新地址（仅程序/文件）：记录开源软件发布页，一键访问查看最新版本 -->
         <template v-if="form.type === 'program' || form.type === 'file'">
           <div class="form-section">更新地址</div>
-          <div class="form-row">
+          <div class="form-row update-url-row">
             <label class="form-label">发布页</label>
-            <div style="display: flex; gap: 4px;">
+            <div class="update-url-line">
               <input
                 v-model="form.update_url"
                 class="input"
                 placeholder="如 https://github.com/owner/repo/releases（可留空）"
-                style="flex: 1;"
                 @keyup.enter="openUpdateUrl"
               />
               <button class="btn" @click="openUpdateUrl" :disabled="!form.update_url?.trim()">访问</button>
@@ -888,7 +884,7 @@ watch(() => form.value.type, (newType, oldType) => {
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <div class="icon-preview">
               <img v-if="showIconPreviewImg" :src="iconPreviewSrc" alt="icon" @error="iconPreviewFailed = iconPreviewSrc" />
-              <span v-else-if="iconPreviewEmoji" class="icon-emoji-preview">{{ iconPreviewEmoji }}</span>
+              <AppIcon v-else-if="iconPreviewEmoji" :name="iconPreviewEmoji" :size="22" />
               <span v-else class="icon-placeholder-text">{{ form.name.charAt(0) || '?' }}</span>
             </div>
             <button class="btn" @click="pickIcon">自定义图标...</button>
@@ -930,7 +926,7 @@ watch(() => form.value.type, (newType, oldType) => {
         <div class="form-row">
           <label class="form-label">标签</label>
           <div style="display: flex; gap: 4px; flex-wrap: wrap; align-items: center;">
-            <span v-for="(tag, i) in form.tags" :key="i" class="tag tag-removable" @click="removeTag(i)">{{ tag }} ✕</span>
+            <span v-for="(tag, i) in form.tags" :key="i" class="tag tag-removable" @click="removeTag(i)">{{ tag }} <AppIcon name="X" :size="10" /></span>
             <input v-model="tagInput" class="input tag-input" placeholder="输入标签后回车" @keyup.enter="addTag" />
           </div>
         </div>
@@ -965,6 +961,29 @@ watch(() => form.value.type, (newType, oldType) => {
 /* EntryEditor 的 form-label 比全局宽 10px */
 .form-label {
   width: 80px;
+}
+
+/* 发布页链接较长：标签移到上方，输入框占满整行 */
+.update-url-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.update-url-row .form-label {
+  width: auto;
+  text-align: left;
+  padding-top: 0;
+}
+
+.update-url-line {
+  display: flex;
+  gap: 4px;
+}
+
+.update-url-line .input {
+  flex: 1;
+  min-width: 0;
 }
 
 .checkbox-label {

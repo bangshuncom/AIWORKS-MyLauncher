@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { ref, computed } from 'vue'
 import { state, getSubCategories, getTopCategories, getCategoryById, deleteCategory } from '@/store'
 import type { Category } from '@/types'
@@ -114,7 +115,7 @@ const canConfirm = computed(() => {
     <div class="dialog delete-cat-dialog">
       <div class="dialog-header">
         <span>删除分类</span>
-        <button class="btn btn-icon" :disabled="deleting" @click="$emit('close')">✕</button>
+        <button class="btn btn-icon" :disabled="deleting" @click="$emit('close')"><AppIcon name="X" :size="14" /></button>
       </div>
 
       <div class="dialog-body">

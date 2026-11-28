@@ -52,7 +52,7 @@ const maxHeight = computed(() => {
           @load="onImgLoad"
         />
         <div v-else class="w-card-cover-fallback">
-          <EntryIcon :entry="entry" :size="48" :emoji-size="46" :fallback-size="36" show-initial />
+          <EntryIcon :entry="entry" :size="56" :plate-radius="16" plate show-initial />
         </div>
       </div>
 
@@ -75,33 +75,43 @@ const maxHeight = computed(() => {
 
 .w-card {
   background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
   overflow: hidden;
   cursor: pointer;
-  transition: all var(--transition);
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
   position: relative;
   margin-bottom: 16px;
   break-inside: avoid;
 }
 
 .w-card:hover {
-  box-shadow: 0 4px 12px var(--color-shadow-strong);
-  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+  border-color: var(--color-border);
+  transform: translateY(-3px);
+}
+
+.w-card:active {
+  transform: translateY(-1px) scale(0.995);
 }
 
 .w-card.path-invalid {
   border-color: var(--color-danger);
 }
 
+.w-card.path-invalid .w-card-cover {
+  filter: grayscale(0.55) opacity(0.8);
+}
+
 .w-card.selected {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary), var(--shadow-2);
 }
 
 .w-card-cover {
   width: 100%;
-  background: var(--color-bg-sidebar);
+  background: var(--color-bg-hover);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 
 export interface MenuItem {
@@ -76,7 +77,7 @@ function run(item: MenuItem) {
       :class="{ danger: item.danger }"
       @click="run(item)"
     >
-      <span v-if="item.icon" class="menu-icon">{{ item.icon }}</span>
+      <AppIcon v-if="item.icon" :name="item.icon" :size="13" class="menu-icon" />
       <span>{{ item.label }}</span>
     </button>
   </div>

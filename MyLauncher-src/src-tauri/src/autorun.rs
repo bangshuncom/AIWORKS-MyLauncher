@@ -22,7 +22,6 @@ use windows::{
 };
 
 use crate::assets::*;
-use crate::bookmarks::*;
 use crate::defaults::*;
 use crate::favicon::*;
 use crate::icons::*;

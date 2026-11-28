@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>待办</title>
+<style>
+  :root {
+    --bg: #f7f5f1;
+    --panel: #ffffff;
+    --panel-2: #fbfaf7;
+    --text: #2f2a23;
+    --muted: #857c6e;
+    --line: rgba(48, 42, 33, 0.1);
+    --hover: rgba(48, 42, 33, 0.055);
+    --accent: #2f6fed;
+    --accent-soft: rgba(47, 111, 237, 0.12);
+    --danger: #c0453b;
+    --p-high: #d9542f;
+    --p-normal: #c39427;
+    --p-low: #9aa7b4;
+    --radius: 10px;
+    --shadow: 0 12px 34px rgba(30, 24, 16, 0.16);
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1c1f;
+    --panel: #24262a;
+    --panel-2: #2a2c31;
+    --text: #ecebe8;
+    --muted: #9a978f;
+    --line: rgba(255, 250, 240, 0.12);
+    --hover: rgba(255, 250, 240, 0.07);
+    --accent: #6f9bff;
+    --accent-soft: rgba(111, 155, 255, 0.16);
+    --danger: #e27065;
+    --p-high: #ef7a5d;
+    --p-normal: #dcb257;
+    --p-low: #7d8994;
+    --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.55 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  input, textarea { font: inherit; color: inherit; }
+
+  /* ─── 顶栏 ─── */
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px 10px;
+  }
+  .brand { font-size: 16px; font-weight: 600; letter-spacing: 0.2px; }
+  .day-chip {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .spacer { flex: 1; }
+  .search-wrap { position: relative; }
+  .search-wrap input {
+    width: 190px;
+    padding: 6px 10px 6px 28px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .search-wrap .icon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; }
+
+  .btn {
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-radius: 8px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: var(--hover); }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.danger { color: var(--danger); }
+  .btn.danger.armed { background: var(--danger); border-color: transparent; color: #fff; }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.ghost:not(.armed):hover { background: var(--hover); color: var(--text); }
+
+  /* ─── 视图切换 ─── */
+  .tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 18px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab {
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 7px;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab:hover { background: var(--hover); color: var(--text); }
+  .tab.active { color: var(--text); background: var(--accent-soft); }
+  .tab .num {
+    font-size: 11px;
+    min-width: 16px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--hover);
+    color: var(--muted);
+  }
+  .tab.active .num { background: rgba(255, 255, 255, 0.6); color: var(--accent); }
+  :root[data-theme="dark"] .tab.active .num { background: rgba(0, 0, 0, 0.25); }
+  .progress { font-size: 12px; color: var(--muted); }
+  .progress b { color: var(--text); font-weight: 600; }
+
+  /* ─── 快速添加 ─── */
+  .quickadd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+  }
+  .quickadd input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel);
+    outline: none;
+  }
+  .quickadd input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .chip {
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .chip:hover { background: var(--hover); color: var(--text); }
+  .chip.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+  /* ─── 列表 ─── */
+  .list { flex: 1; overflow-y: auto; padding: 0 18px 18px; }
+  .group-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 2px 6px;
+    background: var(--bg);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .group-head .name { font-weight: 600; letter-spacing: 0.4px; }
+  .group-head.overdue .name { color: var(--danger); }
+  .group-head .count { opacity: 0.75; }
+  .group-head .rule { flex: 1; height: 1px; background: var(--line); }
+
+  .row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    transition: background 0.13s, border-color 0.13s;
+  }
+  .row:hover { background: var(--panel); border-color: var(--line); }
+  .row + .row { margin-top: 2px; }
+
+  .check {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    padding: 0;
+    border: 1.6px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    display: grid;
+    place-items: center;
+    color: transparent;
+    font-size: 11px;
+    line-height: 1;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .check:hover { border-color: var(--accent); }
+  .row.done .check { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .dot {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    margin-top: 8px;
+    border-radius: 50%;
+    background: var(--p-normal);
+    border: none;
+    padding: 0;
+    transition: transform 0.15s;
+  }
+  .dot:hover { transform: scale(1.5); }
+  .dot.high { background: var(--p-high); }
+  .dot.low { background: var(--p-low); }
+
+  .main { flex: 1; min-width: 0; }
+  .title {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .title:hover { color: var(--accent); }
+  .note {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row.done .title { color: var(--muted); text-decoration: line-through; }
+  .row.done .dot { opacity: 0.35; }
+
+  .due {
+    flex-shrink: 0;
+    margin-top: 1px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--hover);
+    white-space: nowrap;
+  }
+  .due.overdue { color: var(--danger); background: rgba(192, 69, 59, 0.12); }
+  .due.today { color: var(--accent); background: var(--accent-soft); }
+
+  .row-del {
+    flex-shrink: 0;
+    margin-top: -1px;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    opacity: 0;
+    transition: opacity 0.13s, color 0.13s, background 0.13s;
+  }
+  .row:hover .row-del, .row-del.armed { opacity: 1; }
+  .row-del:hover { background: var(--hover); color: var(--danger); }
+  .row-del.armed { background: var(--danger); color: #fff; font-size: 11px; width: auto; padding: 0 6px; }
+
+  /* ─── 空态 ─── */
+  .empty {
+    padding: 46px 24px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .empty .big { font-size: 30px; opacity: 0.6; margin-bottom: 6px; }
+  .empty .kbd, .hint .kbd {
+    display: inline-block;
+    padding: 0 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--text);
+    background: var(--panel);
+  }
+
+  /* ─── 编辑弹窗 ─── */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(24, 20, 14, 0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 20;
+  }
+  .overlay[hidden] { display: none; }
+  .sheet {
+    width: min(520px, 100%);
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 16px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sheet-head { font-size: 15px; font-weight: 600; }
+  .sheet input[type="text"], .sheet textarea, .sheet input[type="date"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel-2);
+    outline: none;
+  }
+  .sheet textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
+  .sheet input:focus, .sheet textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .field > .label { font-size: 12px; color: var(--muted); width: 62px; flex-shrink: 0; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button {
+    padding: 5px 12px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); }
+  .field .date-row { display: flex; align-items: center; gap: 6px; flex: 1; flex-wrap: wrap; }
+  .field .date-row input[type="date"] { width: 150px; flex-shrink: 0; }
+  .sheet-foot { display: flex; align-items: center; gap: 8px; padding-top: 2px; }
+  .hint { font-size: 11px; color: var(--muted); }
+
+  /* 轻提示 */
+  .toast {
+    position: fixed;
+    left: 18px;
+    bottom: 16px;
+    max-width: 70%;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    font-size: 12px;
+    color: var(--text);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.18s, transform 0.18s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: none; }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  @media (max-width: 640px) {
+    .top { flex-wrap: wrap; padding: 12px 14px 8px; }
+    .search-wrap { order: 3; width: 100%; }
+    .search-wrap input { width: 100%; }
+    .tabs, .quickadd, .list { padding-left: 14px; padding-right: 14px; }
+  }
+</style>
+<script src="../_shared/lucide-icons.js"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><span id="brand-icon"></span> 待办</div>
+  <div class="day-chip" id="day-chip"></div>
+  <div class="spacer"></div>
+  <div class="search-wrap">
+    <span class="icon" id="search-icon"></span>
+    <input id="search" type="text" placeholder="搜索事项（Ctrl+F）" />
+  </div>
+  <button class="btn primary" id="new">＋ 新建</button>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="todo">待办<span class="num" id="n-todo">0</span></button>
+  <button class="tab" data-tab="today">今天<span class="num" id="n-today">0</span></button>
+  <button class="tab" data-tab="done">已完成<span class="num" id="n-done">0</span></button>
+  <div class="spacer"></div>
+  <span class="progress" id="progress"></span>
+  <button class="btn ghost" id="clear-done" hidden>清理已完成</button>
+</div>
+
+<div class="quickadd">
+  <input id="qa-input" type="text" placeholder="添加一条待办，回车确认（Ctrl+N）" />
+  <button class="chip on" id="qa-due" title="点击切换：今天 → 明天 → 本周日 → 无日期">今天</button>
+  <button class="btn" id="qa-add">添加</button>
+</div>
+
+<main class="list" id="list"></main>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head" id="sheet-head">编辑事项</div>
+    <input id="ed-title" type="text" placeholder="要做什么（回车保存）" />
+    <textarea id="ed-note" placeholder="备注（可选，Ctrl+Enter 保存）" spellcheck="false"></textarea>
+    <div class="field">
+      <span class="label">优先级</span>
+      <div class="seg" id="ed-priority">
+        <button data-p="high">高</button>
+        <button data-p="normal">中</button>
+        <button data-p="low">低</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="label">计划日期</span>
+      <div class="date-row">
+        <input id="ed-due" type="date" />
+        <button class="chip" data-quick="today">今天</button>
+        <button class="chip" data-quick="tomorrow">明天</button>
+        <button class="chip" data-quick="clear">清除</button>
+      </div>
+    </div>
+    <div class="hint">不设日期的事项会落在「未安排」，方便先记下来再排期。</div>
+    <div class="sheet-foot">
+      <button class="btn danger" id="ed-del" hidden>删除</button>
+      <div class="spacer"></div>
+      <button class="btn" id="ed-cancel">取消</button>
+      <button class="btn primary" id="ed-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ════════════════════════════════════════════
+  // 一、启动：主题、元素、状态
+  // ════════════════════════════════════════════
+  const theme = window.__PLUGIN_THEME__ || {};
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (theme.theme === 'dark' || (theme.theme === 'system' && prefersDark) ||
+      (!theme.theme && prefersDark)) {
+    document.documentElement.dataset.theme = 'dark';
+  }
+
+  const ACCENTS = {
+    blue: '#2f6fed', teal: '#1f9d8f', purple: '#7a5af8',
+    coral: '#e4685a', pink: '#d6568c', green: '#3f9b52', amber: '#c98a19',
+  };
+  function hexToSoft(hex, alpha) {
+    const n = parseInt(hex.replace('#', ''), 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
+  }
+  const accent = ACCENTS[theme.accent] || ACCENTS.blue;
+  document.documentElement.style.setProperty('--accent', accent);
+  document.documentElement.style.setProperty('--accent-soft', hexToSoft(accent, 0.13));
+
+  const el = id => document.getElementById(id);
+  const dom = {
+    dayChip: el('day-chip'), search: el('search'), list: el('list'), progress: el('progress'),
+    clearDone: el('clear-done'), overlay: el('overlay'), sheetHead: el('sheet-head'),
+    edTitle: el('ed-title'), edNote: el('ed-note'), edDue: el('ed-due'),
+    edPriority: el('ed-priority'), edDel: el('ed-del'), edCancel: el('ed-cancel'),
+    edSave: el('ed-save'), qaInput: el('qa-input'), qaDue: el('qa-due'), qaAdd: el('qa-add'),
+    newBtn: el('new'), toast: el('toast'),
+    nTodo: el('n-todo'), nToday: el('n-today'), nDone: el('n-done'),
+  };
+
+  const GROUP_META = {
+    overdue: { name: '逾期', tabs: ['todo', 'today'] },
+    today:   { name: '今天', tabs: ['todo', 'today'] },
+    week:    { name: '本周', tabs: ['todo'] },
+    later:   { name: '以后', tabs: ['todo'] },
+    someday: { name: '未安排', tabs: ['todo'] },
+    done:    { name: '已完成', tabs: ['done'] },
+  };
+  const GROUP_ORDER = ['overdue', 'today', 'week', 'later', 'someday', 'done'];
+  const PRIORITY_CYCLE = { high: 'low', low: 'normal', normal: 'high' };
+  const PRIORITY_LABEL = { high: '高', normal: '中', low: '低' };
+  const QUICK_DUE = {
+    today:    { label: '今天', tip: '点击切换：今天 → 明天 → 本周日 → 无日期' },
+    tomorrow: { label: '明天', tip: '点击切换：明天 → 本周日 → 无日期 → 今天' },
+    weekend:  { label: '周日', tip: '点击切换：本周日 → 无日期 → 今天 → 明天' },
+    none:     { label: '无日期', tip: '点击切换：无日期 → 今天 → 明天 → 本周日' },
+  };
+  const QUICK_DUE_NEXT = { today: 'tomorrow', tomorrow: 'weekend', weekend: 'none', none: 'today' };
+
+  const state = {
+    tasks: [],
+    groups: {},
+    stats: {},
+    today: '',
+    weekEnd: '',
+    tab: 'todo',
+    query: '',
+    quickDue: 'today',
+    editing: null,      // 正在编辑的事项；null 表示新建
+    isNew: false,
+    confirmRow: null,   // 行内删除的二次确认 id
+    confirmClear: false,
+    seq: 0,
+    confirmTimer: 0,
+  };
+
+  // ════════════════════════════════════════════
+  // 二、与插件通信
+  // ════════════════════════════════════════════
+  async function callPlugin(method, params) {
+    const res = await fetch('http://127.0.0.1:' + window.__PLUGIN_PORT__ + '/invoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Plugin-Token': window.__PLUGIN_TOKEN__ },
+      body: JSON.stringify({ id: ++state.seq, method, params: params || {} }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '插件调用失败');
+    return data.data;
+  }
+
+  let toastTimer = 0;
+  function showToast(text, isError) {
+    dom.toast.textContent = text;
+    dom.toast.classList.toggle('error', !!isError);
+    dom.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => dom.toast.classList.remove('show'), 2400);
+  }
+
+  /** 统一处理「调用 → 套用快照 → 出错提示」，省掉每个动作各写一遍 try/catch */
+  async function mutate(method, params, failText) {
+    try {
+      const data = await callPlugin(method, params);
+      applySnapshot(data);
+      return data;
+    } catch (err) {
+      showToast(failText ? failText + '：' + err.message : err.message, true);
+      return null;
+    }
+  }
+
+  // ════════════════════════════════════════════
+  // 三、日期（全部以服务端给的 today 为锚点）
+  // ════════════════════════════════════════════
+  function parseDay(text) {
+    if (!text) return null;
+    const parts = text.split('-');
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  }
+  function dayDiff(from, to) {
+    return Math.round((to - from) / 86400000);
+  }
+  function weekdayName(date) {
+    return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.getDay()];
+  }
+  function addDays(date, n) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+  }
+  function isoDay(date) {
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return date.getFullYear() + '-' + m + '-' + d;
+  }
+
+  /** 行上的日期徽章文案：今天/明天/昨天/逾期 N 天/周X/M月D日 */
+  function dueLabel(task) {
+    if (!task.due) return '';
+    const today = parseDay(state.today);
+    const due = parseDay(task.due);
+    if (!today || !due) return task.due;
+    const diff = dayDiff(today, due);
+    if (task.done) return due.getMonth() + 1 + '月' + due.getDate() + '日';
+    if (diff === 0) return '今天';
+    if (diff === 1) return '明天';
+    if (diff === -1) return '昨天';
+    if (diff < 0) return '逾期 ' + (-diff) + ' 天';
+    if (diff <= 6) return weekdayName(due);
+    if (due.getFullYear() === today.getFullYear()) return (due.getMonth() + 1) + '月' + due.getDate() + '日';
+    return due.getFullYear() + '年' + (due.getMonth() + 1) + '月' + due.getDate() + '日';
+  }
+
+  function dueClass(task) {
+    if (task.done || !task.due) return '';
+    const today = parseDay(state.today);
+    const due = parseDay(task.due);
+    if (!today || !due) return '';
+    const diff = dayDiff(today, due);
+    if (diff < 0) return 'overdue';
+    if (diff === 0) return 'today';
+    return '';
+  }
+
+  function quickDueValue() {
+    const today = parseDay(state.today);
+    if (!today || state.quickDue === 'none') return '';
+    if (state.quickDue === 'today') return isoDay(today);
+    if (state.quickDue === 'tomorrow') return isoDay(addDays(today, 1));
+    // weekend：本周日（周日为一周最后一天）
+    return state.weekEnd;
+  }
+
+  // ════════════════════════════════════════════
+  // 四、渲染
+  // ════════════════════════════════════════════
+  function applySnapshot(data) {
+    if (!data) return;
+    state.tasks = data.tasks || [];
+    state.groups = data.groups || {};
+    state.stats = data.stats || {};
+    state.today = data.today || '';
+    state.weekEnd = data.week_end || '';
+    render();
+  }
+
+  function render() {
+    renderChrome();
+    renderList();
+  }
+
+  function renderChrome() {
+    const today = parseDay(state.today);
+    dom.dayChip.textContent = today
+      ? (today.getMonth() + 1) + '月' + today.getDate() + '日 ' + weekdayName(today)
+      : '';
+
+    const stats = state.stats;
+    dom.nTodo.textContent = stats.open || 0;
+    dom.nToday.textContent = (stats.today_open || 0) + (stats.overdue || 0);
+    dom.nDone.textContent = stats.done || 0;
+
+    if (stats.today_total) {
+      dom.progress.innerHTML = '今日完成 <b>' + (stats.today_done || 0) + '/' + stats.today_total + '</b>';
+    } else {
+      dom.progress.innerHTML = '待办 <b>' + (stats.open || 0) + '</b> 项';
+    }
+
+    dom.clearDone.hidden = state.tab !== 'done' || !stats.done;
+    dom.clearDone.textContent = state.confirmClear ? '确认清空？' : '清理已完成';
+    dom.clearDone.classList.toggle('danger', state.confirmClear);
+    dom.clearDone.classList.toggle('armed', state.confirmClear);
+
+    dom.qaDue.textContent = QUICK_DUE[state.quickDue].label;
+    dom.qaDue.title = QUICK_DUE[state.quickDue].tip;
+    dom.qaDue.classList.toggle('on', state.quickDue !== 'none');
+  }
+
+  /** 当前 tab + 搜索词过滤后的任务 */
+  function visibleTasks() {
+    const query = state.query.trim().toLowerCase();
+    return state.tasks.filter(task => {
+      if (state.tab === 'done' && !task.done) return false;
+      if (state.tab !== 'done' && task.done) return false;
+      if (state.tab === 'today' && task.group !== 'overdue' && task.group !== 'today') return false;
+      if (!query) return true;
+      return (task.title + '\n' + task.note).toLowerCase().indexOf(query) >= 0;
+    });
+  }
+
+  function renderList() {
+    const tasks = visibleTasks();
+    dom.list.textContent = '';
+
+    if (!tasks.length) {
+      dom.list.appendChild(emptyState());
+      return;
+    }
+
+    const byGroup = {};
+    tasks.forEach(task => {
+      (byGroup[task.group] = byGroup[task.group] || []).push(task);
+    });
+
+    const order = state.tab === 'done' ? ['done'] : GROUP_ORDER;
+    const frag = document.createDocumentFragment();
+    order.forEach(group => {
+      const items = byGroup[group];
+      if (!items || !items.length) return;
+      frag.appendChild(groupHead(group, items.length));
+      items.forEach(task => frag.appendChild(taskRow(task)));
+    });
+    dom.list.appendChild(frag);
+  }
+
+  function emptyState() {
+    const box = document.createElement('div');
+    box.className = 'empty';
+    const big = document.createElement('div');
+    big.className = 'big';
+    const text = document.createElement('div');
+
+    if (state.query.trim()) {
+      big.innerHTML = lucideIcon('Search', 40);
+      text.textContent = '没有匹配「' + state.query.trim() + '」的事项';
+    } else if (state.tab === 'done') {
+      big.innerHTML = lucideIcon('Check', 40);
+      text.textContent = '还没有完成的事项';
+    } else if (state.tab === 'today') {
+      big.innerHTML = lucideIcon('CloudSun', 40);
+      text.textContent = '今天没有安排，逾期和今天到期的事项会出现在这里';
+    } else if (!state.stats.total) {
+      big.innerHTML = lucideIcon('ClipboardList', 40);
+      text.innerHTML = '从上面那条输入框开始：写一句要做什么，回车即可<br>按 <span class="kbd">Ctrl</span>+<span class="kbd">N</span> 可以填得更细（备注 / 优先级 / 日期）';
+    } else {
+      big.innerHTML = lucideIcon('PartyPopper', 40);
+      text.textContent = '待办都清空了';
+    }
+    box.appendChild(big);
+    box.appendChild(text);
+    return box;
+  }
+
+  function groupHead(group, count) {
+    const head = document.createElement('div');
+    head.className = 'group-head ' + group;
+
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = GROUP_META[group].name;
+
+    const num = document.createElement('span');
+    num.className = 'count';
+    num.textContent = count;
+
+    const rule = document.createElement('span');
+    rule.className = 'rule';
+
+    head.appendChild(name);
+    head.appendChild(num);
+    head.appendChild(rule);
+    return head;
+  }
+
+  function taskRow(task) {
+    const row = document.createElement('div');
+    row.className = 'row' + (task.done ? ' done' : '');
+    row.dataset.id = task.id;
+
+    // 勾选
+    const check = document.createElement('button');
+    check.className = 'check';
+    check.innerHTML = lucideIcon('Check', 14);
+    check.title = task.done ? '标记为未完成' : '标记为已完成';
+    check.addEventListener('click', () => toggleTask(task));
+    row.appendChild(check);
+
+    // 优先级点：悬停放大，点击循环（高 → 低 → 中 → 高）
+    const dot = document.createElement('button');
+    dot.className = 'dot' + (task.priority === 'normal' ? '' : ' ' + task.priority);
+    dot.title = '优先级：' + PRIORITY_LABEL[task.priority] + '（点击切换）';
+    dot.addEventListener('click', () => cyclePriority(task));
+    row.appendChild(dot);
+
+    // 标题 + 备注
+    const main = document.createElement('div');
+    main.className = 'main';
+    const title = document.createElement('button');
+    title.className = 'title';
+    title.textContent = task.title;
+    title.addEventListener('click', () => openEditor(task));
+    main.appendChild(title);
+    if (task.note) {
+      const note = document.createElement('div');
+      note.className = 'note';
+      note.textContent = task.note.replace(/\s+/g, ' ');
+      main.appendChild(note);
+    }
+    row.appendChild(main);
+
+    // 日期
+    const due = dueLabel(task);
+    if (due) {
+      const chip = document.createElement('span');
+      chip.className = 'due ' + dueClass(task);
+      chip.textContent = due;
+      chip.title = '计划日期：' + task.due;
+      row.appendChild(chip);
+    }
+
+    // 删除（点一次变「确认」，2.5s 后复原）
+    const del = document.createElement('button');
+    const armed = state.confirmRow === task.id;
+    del.className = 'row-del' + (armed ? ' armed' : '');
+    del.innerHTML = armed ? '确认' : lucideIcon('X', 13);
+    del.title = armed ? '再点一次删除' : '删除';
+    del.addEventListener('click', () => requestDelete(task.id));
+    row.appendChild(del);
+
+    return row;
+  }
+
+  // ════════════════════════════════════════════
+  // 五、动作
+  // ════════════════════════════════════════════
+  async function toggleTask(task) {
+    await mutate('plan.toggle', { id: task.id, done: !task.done }, '更新失败');
+  }
+
+  async function cyclePriority(task) {
+    const next = PRIORITY_CYCLE[task.priority] || 'normal';
+    await mutate('plan.update', { id: task.id, patch: { priority: next } }, '改优先级失败');
+  }
+
+  function requestDelete(taskId) {
+    if (state.confirmRow !== taskId) {
+      state.confirmRow = taskId;
+      renderList();
+      clearTimeout(state.confirmTimer);
+      state.confirmTimer = setTimeout(() => {
+        state.confirmRow = null;
+        renderList();
+      }, 2500);
+      return;
+    }
+    clearTimeout(state.confirmTimer);
+    state.confirmRow = null;
+    mutate('plan.delete', { id: taskId }, '删除失败');
+  }
+
+  async function quickAdd() {
+    const title = dom.qaInput.value.trim();
+    if (!title) {
+      dom.qaInput.focus();
+      return;
+    }
+    const data = await mutate('plan.create', { title, due: quickDueValue() }, '添加失败');
+    if (!data) return;
+    dom.qaInput.value = '';
+    dom.qaInput.focus();
+  }
+
+  async function clearDone() {
+    if (!state.confirmClear) {
+      state.confirmClear = true;
+      renderChrome();
+      clearTimeout(state.confirmTimer);
+      state.confirmTimer = setTimeout(() => {
+        state.confirmClear = false;
+        renderChrome();
+      }, 2500);
+      return;
+    }
+    state.confirmClear = false;
+    const data = await mutate('plan.clear_done', {}, '清理失败');
+    if (data) showToast('已清理 ' + data.removed + ' 条');
+  }
+
+  // ─── 编辑弹窗 ───
+  function openEditor(task) {
+    state.editing = task;
+    state.isNew = !task;
+    dom.sheetHead.textContent = task ? '编辑事项' : '新建事项';
+    dom.edTitle.value = task ? task.title : '';
+    dom.edNote.value = task ? task.note : '';
+    dom.edDue.value = task ? task.due : quickDueValue();
+    setPriorityButtons(task ? task.priority : 'normal');
+    dom.edDel.hidden = !task;
+    dom.edDel.textContent = '删除';
+    dom.edDel.classList.remove('armed');
+    dom.overlay.hidden = false;
+    dom.edTitle.focus();
+    dom.edTitle.select();
+  }
+
+  function closeEditor() {
+    dom.overlay.hidden = true;
+    state.editing = null;
+    state.isNew = false;
+    dom.edDel.classList.remove('armed');
+  }
+
+  function setPriorityButtons(priority) {
+    Array.prototype.forEach.call(dom.edPriority.children, btn => {
+      btn.classList.toggle('on', btn.dataset.p === priority);
+    });
+  }
+
+  function currentPriority() {
+    const active = dom.edPriority.querySelector('button.on');
+    return active ? active.dataset.p : 'normal';
+  }
+
+  async function saveEditor() {
+    const title = dom.edTitle.value.trim();
+    if (!title) {
+      dom.edTitle.focus();
+      showToast('标题不能为空', true);
+      return;
+    }
+    const payload = {
+      title,
+      note: dom.edNote.value,
+      priority: currentPriority(),
+      due: dom.edDue.value || '',
+    };
+    if (state.isNew) {
+      const data = await mutate('plan.create', payload, '保存失败');
+      if (data) closeEditor();
+      return;
+    }
+    if (!state.editing) return;
+    const data = await mutate('plan.update', { id: state.editing.id, patch: payload }, '保存失败');
+    if (data) closeEditor();
+  }
+
+  async function deleteFromEditor() {
+    if (!state.editing) return;
+    if (!dom.edDel.classList.contains('armed')) {
+      dom.edDel.classList.add('armed');
+      dom.edDel.textContent = '确认删除';
+      return;
+    }
+    const data = await mutate('plan.delete', { id: state.editing.id }, '删除失败');
+    if (data) closeEditor();
+  }
+
+  // ════════════════════════════════════════════
+  // 六、事件绑定
+  // ════════════════════════════════════════════
+  dom.qaAdd.addEventListener('click', quickAdd);
+  dom.qaInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      quickAdd();
+    }
+  });
+  dom.qaDue.addEventListener('click', () => {
+    state.quickDue = QUICK_DUE_NEXT[state.quickDue];
+    renderChrome();
+  });
+
+  dom.newBtn.addEventListener('click', () => openEditor(null));
+  dom.clearDone.addEventListener('click', clearDone);
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), tab => {
+    tab.addEventListener('click', () => {
+      state.tab = tab.dataset.tab;
+      state.confirmRow = null;
+      state.confirmClear = false;
+      Array.prototype.forEach.call(document.querySelectorAll('.tab'), t => {
+        t.classList.toggle('active', t === tab);
+      });
+      render();
+    });
+  });
+
+  let searchTimer = 0;
+  dom.search.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      state.query = dom.search.value;
+      render();
+    }, 120);
+  });
+
+  dom.edPriority.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-p]');
+    if (btn) setPriorityButtons(btn.dataset.p);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-quick]'), btn => {
+    btn.addEventListener('click', () => {
+      const today = parseDay(state.today);
+      const kind = btn.dataset.quick;
+      if (kind === 'clear' || !today) {
+        dom.edDue.value = '';
+      } else if (kind === 'today') {
+        dom.edDue.value = isoDay(today);
+      } else {
+        dom.edDue.value = isoDay(addDays(today, 1));
+      }
+    });
+  });
+
+  dom.edSave.addEventListener('click', saveEditor);
+  dom.edCancel.addEventListener('click', closeEditor);
+  dom.edDel.addEventListener('click', deleteFromEditor);
+  dom.overlay.addEventListener('mousedown', e => {
+    if (e.target === dom.overlay) closeEditor();
+  });
+
+  dom.edTitle.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      saveEditor();
+    }
+  });
+  dom.edNote.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      saveEditor();
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'n') {
+      e.preventDefault();
+      if (dom.overlay.hidden) openEditor(null);
+      else dom.edTitle.focus();
+    } else if (mod && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      dom.search.focus();
+      dom.search.select();
+    } else if (e.key === 'Escape') {
+      if (!dom.overlay.hidden) {
+        closeEditor();
+      } else if (document.activeElement === dom.search) {
+        dom.search.value = '';
+        state.query = '';
+        dom.search.blur();
+        render();
+      }
+    }
+  });
+
+  // ════════════════════════════════════════════
+  // 七、启动
+  // ════════════════════════════════════════════
+  dom.qaInput.focus();
+  callPlugin('plan.state')
+    .then(applySnapshot)
+    .catch(err => showToast('载入失败：' + err.message, true));
+})();
+</script>
+<script>document.getElementById('brand-icon').innerHTML=lucideIcon('ClipboardList',17);document.getElementById('search-icon').innerHTML=lucideIcon('Search',15);</script>
+</body>
+</html>

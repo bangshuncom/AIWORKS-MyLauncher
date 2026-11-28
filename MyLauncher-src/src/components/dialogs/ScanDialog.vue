@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { ref, computed, onBeforeUnmount } from 'vue'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { state, appendImportedEntries } from '@/store'
@@ -72,7 +73,7 @@ const progressText = computed(() => {
 })
 
 /** 进度弹层图标（阶段区分） */
-const progressIcon = computed(() => progressPhase.value === 'walking' ? '🔍' : '🎨')
+const progressIcon = computed(() => progressPhase.value === 'walking' ? 'Search' : 'Palette')
 
 /** 分类选项：按层级树显示（与条目编辑器统一的多层级缩进样式） */
 const categoryOptions = computed(() => {
@@ -215,7 +216,7 @@ async function importSelected() {
     <div class="dialog scan-dialog">
       <div class="dialog-header">
         <span>扫描文件夹</span>
-        <button class="btn btn-icon" @click="$emit('close')">✕</button>
+        <button class="btn btn-icon" @click="$emit('close')"><AppIcon name="X" :size="14" /></button>
       </div>
 
       <div class="dialog-body">
@@ -230,7 +231,7 @@ async function importSelected() {
 
         <!-- 扫描警告（插件超时/目录不可访问等，不影响其余结果） -->
         <div v-if="scanWarnings.length > 0" class="scan-warnings">
-          <div v-for="(w, i) in scanWarnings" :key="i" class="scan-warning-item">⚠ {{ w }}</div>
+          <div v-for="(w, i) in scanWarnings" :key="i" class="scan-warning-item"><AppIcon name="TriangleAlert" :size="13" /> {{ w }}</div>
         </div>
 
         <!-- 扫描结果 -->
@@ -277,7 +278,7 @@ async function importSelected() {
 
         <!-- 空状态 -->
         <div v-else-if="!scanning" class="empty-state">
-          <div class="empty-icon">📁</div>
+          <AppIcon name="FolderOpen" :size="36" class="empty-icon" />
           <div class="empty-text">选择文件夹后点击扫描</div>
         </div>
       </div>
@@ -292,7 +293,7 @@ async function importSelected() {
       <!-- 扫描进度弹层：让用户可视化正在执行的操作 -->
       <div v-if="progressVisible" class="scan-progress-overlay">
         <div class="scan-progress-card">
-          <div class="scan-progress-icon" :class="{ spinning: progressPhase === 'walking' }">{{ progressIcon }}</div>
+          <AppIcon :name="progressIcon" :size="30" class="scan-progress-icon" :class="{ spinning: progressPhase === 'walking' }" />
           <div class="scan-progress-title">
             {{ progressPhase === 'walking' ? '正在扫描文件夹' : '正在解析扫描结果' }}
           </div>
@@ -311,7 +312,7 @@ async function importSelected() {
       <!-- 导入进度弹层：图标提取/封面下载/写盘可视化 -->
       <div v-if="importVisible" class="scan-progress-overlay">
         <div class="scan-progress-card">
-          <div class="scan-progress-icon import-spin">⬇</div>
+          <AppIcon name="Download" :size="36" class="scan-progress-icon import-spin" />
           <div class="scan-progress-title">正在导入扫描结果</div>
           <div class="scan-progress-text">{{ importText }}</div>
           <div class="scan-progress-text import-status" :class="{ 'status-failed': importStatus === 'failed' }">

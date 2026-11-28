@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>便签</title>
+<script src="../_shared/lucide-icons.js"></script>
+<style>
+  :root {
+    --bg: #f7f5f1;
+    --panel: #ffffff;
+    --text: #2f2a23;
+    --muted: #857c6e;
+    --line: rgba(48, 42, 33, 0.1);
+    --hover: rgba(48, 42, 33, 0.06);
+    --accent: #2f6fed;
+    --accent-soft: rgba(47, 111, 237, 0.12);
+    --danger: #c0453b;
+    --radius: 12px;
+
+    /* 便签配色：底色用于编辑区，点色用于列表左侧色条 */
+    --note-bg: #fffceb;
+    --note-dot: #e0a91b;
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1c1f;
+    --panel: #24262a;
+    --text: #ecebe8;
+    --muted: #9a978f;
+    --line: rgba(255, 250, 240, 0.12);
+    --hover: rgba(255, 250, 240, 0.08);
+    --accent: #6f9bff;
+    --accent-soft: rgba(111, 155, 255, 0.16);
+    --danger: #e27065;
+    --note-bg: rgba(224, 169, 27, 0.12);
+    --note-dot: #e6b74a;
+  }
+
+  /* 六种颜色：body[data-color] 切换编辑区底色 */
+  body[data-color="yellow"] { --note-bg: #fffceb; --note-dot: #e0a91b; }
+  body[data-color="blue"]   { --note-bg: #f2f7ff; --note-dot: #4a8fe0; }
+  body[data-color="green"]  { --note-bg: #f3fbf4; --note-dot: #4b9e5f; }
+  body[data-color="pink"]   { --note-bg: #fff5f9; --note-dot: #d8689a; }
+  body[data-color="purple"] { --note-bg: #f8f5ff; --note-dot: #8566d6; }
+  body[data-color="gray"]   { --note-bg: #fafaf8; --note-dot: #9a978f; }
+  :root[data-theme="dark"] body[data-color="yellow"] { --note-bg: rgba(224, 169, 27, 0.10); --note-dot: #e6b74a; }
+  :root[data-theme="dark"] body[data-color="blue"]   { --note-bg: rgba(74, 143, 224, 0.12); --note-dot: #7fb0e8; }
+  :root[data-theme="dark"] body[data-color="green"]  { --note-bg: rgba(75, 158, 95, 0.12);  --note-dot: #7cc08c; }
+  :root[data-theme="dark"] body[data-color="pink"]   { --note-bg: rgba(216, 104, 154, 0.12); --note-dot: #e392b4; }
+  :root[data-theme="dark"] body[data-color="purple"] { --note-bg: rgba(133, 102, 214, 0.14); --note-dot: #a891e6; }
+  :root[data-theme="dark"] body[data-color="gray"]   { --note-bg: rgba(255, 250, 240, 0.05); --note-dot: #9a978f; }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.55 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  button {
+    font: inherit;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text);
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  button:hover:not(:disabled) { background: var(--hover); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  button.primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); }
+  button.danger { color: var(--danger); }
+  input[type="text"], input[type="search"], textarea {
+    font: inherit;
+    color: var(--text);
+    background: transparent;
+    border: none;
+    outline: none;
+  }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.8; }
+
+  /* ─── 顶栏 ─── */
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+  .brand .emoji { font-size: 17px; }
+  .count { color: var(--muted); font-size: 12px; font-weight: 400; }
+  .search-wrap {
+    flex: 1;
+    min-width: 80px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel);
+    color: var(--muted);
+  }
+  .search-wrap:focus-within { border-color: var(--accent); }
+  .search-wrap input { flex: 1; min-width: 0; font-size: 13px; color: var(--text); }
+
+  /* ─── 主体：左列表 + 右编辑 ─── */
+  .main { flex: 1; display: flex; min-height: 0; }
+  aside {
+    width: 272px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-right: 1px solid var(--line);
+  }
+  #list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .note-item {
+    position: relative;
+    width: 100%;
+    display: block;
+    text-align: left;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .note-item::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--note-dot);
+  }
+  .note-item:hover { background: var(--hover); }
+  .note-item.active { background: var(--panel); border-color: var(--line); }
+  .note-item .row1 { display: flex; align-items: center; gap: 6px; }
+  .note-item .t {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .note-item .pin-mark { flex-shrink: 0; font-size: 10px; }
+  .note-item .s {
+    display: block;
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .note-item .time { display: block; margin-top: 3px; font-size: 10.5px; color: var(--muted); opacity: 0.75; }
+  /* 列表项按颜色上色，靠继承 --note-dot */
+  .note-item[data-color="yellow"] { --note-dot: #e0a91b; }
+  .note-item[data-color="blue"]   { --note-dot: #4a8fe0; }
+  .note-item[data-color="green"]  { --note-dot: #4b9e5f; }
+  .note-item[data-color="pink"]   { --note-dot: #d8689a; }
+  .note-item[data-color="purple"] { --note-dot: #8566d6; }
+  .note-item[data-color="gray"]   { --note-dot: #9a978f; }
+  :root[data-theme="dark"] .note-item[data-color="yellow"] { --note-dot: #e6b74a; }
+  :root[data-theme="dark"] .note-item[data-color="blue"]   { --note-dot: #7fb0e8; }
+  :root[data-theme="dark"] .note-item[data-color="green"]  { --note-dot: #7cc08c; }
+  :root[data-theme="dark"] .note-item[data-color="pink"]   { --note-dot: #e392b4; }
+  :root[data-theme="dark"] .note-item[data-color="purple"] { --note-dot: #a891e6; }
+  :root[data-theme="dark"] .note-item[data-color="gray"]   { --note-dot: #9a978f; }
+
+  .list-empty {
+    margin: 24px 8px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+
+  /* ─── 编辑区 ─── */
+  .editor {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--note-bg);
+    transition: background 0.2s;
+  }
+  .editor[hidden] { display: none; }
+  #title {
+    padding: 16px 20px 4px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px 8px 20px;
+    flex-wrap: wrap;
+  }
+  .colors { display: flex; gap: 6px; }
+  .swatch {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .swatch:hover { transform: scale(1.12); }
+  .swatch.active { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px currentColor; }
+  .swatch[data-color="yellow"] { background: #f3cf5b; color: #e0a91b; }
+  .swatch[data-color="blue"]   { background: #a9cbf2; color: #4a8fe0; }
+  .swatch[data-color="green"]  { background: #a8d8b3; color: #4b9e5f; }
+  .swatch[data-color="pink"]   { background: #f0b3cc; color: #d8689a; }
+  .swatch[data-color="purple"] { background: #c8b8f0; color: #8566d6; }
+  .swatch[data-color="gray"]   { background: #d5d2cc; color: #9a978f; }
+  .bar .spacer { flex: 1; }
+  .bar button { padding: 4px 9px; font-size: 12px; border-radius: 8px; }
+  .bar button.on { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
+  .status { font-size: 11px; color: var(--muted); min-width: 66px; text-align: right; transition: opacity 0.3s; }
+  #body {
+    flex: 1;
+    min-height: 0;
+    padding: 4px 20px 18px;
+    resize: none;
+    font-size: 14px;
+    line-height: 1.75;
+  }
+  #body::placeholder { color: var(--muted); }
+
+  /* 没有便签 / 没选中 */
+  .placeholder {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 24px;
+  }
+  .placeholder .big { font-size: 30px; opacity: 0.55; }
+  .placeholder[hidden] { display: none; }
+  .kbd {
+    display: inline-block;
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 16px;
+    margin: 0 2px;
+  }
+  /* 窗口被缩窄时优先保住编辑区 */
+  @media (max-width: 680px) {
+    aside { width: 198px; }
+    #title { padding: 12px 14px 4px; font-size: 16px; }
+    .bar { padding: 4px 12px 8px 14px; }
+    #body { padding: 4px 14px 14px; }
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body data-color="yellow">
+  <div class="top">
+    <div class="brand"><span class="emoji" id="brand-icon"></span><span>便签</span><span id="count" class="count"></span></div>
+    <label class="search-wrap">
+      <span id="search-icon"></span>
+      <input id="search" type="search" placeholder="搜索标题或正文" autocomplete="off" />
+    </label>
+    <button id="new" class="primary">＋ 新建</button>
+  </div>
+
+  <div class="main">
+    <aside>
+      <div id="list"></div>
+    </aside>
+
+    <section id="editor" class="editor" hidden>
+      <input id="title" type="text" placeholder="标题（留空就用正文首行）" maxlength="120" />
+      <div class="bar">
+        <div class="colors" id="colors"></div>
+        <span class="spacer"></span>
+        <button id="pin" title="置顶后排在列表最前"><span id="pin-icon"></span><span id="pin-text">置顶</span></button>
+        <button id="del" class="danger" title="删除这条便签"><span id="del-icon"></span><span id="del-text">删除</span></button>
+        <span id="status" class="status"></span>
+      </div>
+      <textarea id="body" placeholder="写点什么…（自动保存）" spellcheck="false"></textarea>
+    </section>
+
+    <section id="placeholder" class="placeholder">
+      <div class="big" id="placeholder-icon"></div>
+      <div id="placeholder-text">还没有便签，点「＋ 新建」或按 <span class="kbd">Ctrl</span>+<span class="kbd">N</span></div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  // ════════════════════════════════════════════
+  // 一、启动：主题、元素引用、状态
+  // ════════════════════════════════════════════
+  const theme = window.__PLUGIN_THEME__ || {};
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (theme.theme === 'dark' || (theme.theme === 'system' && prefersDark) ||
+      (!theme.theme && prefersDark)) {
+    document.documentElement.dataset.theme = 'dark';
+  }
+  const ACCENTS = {
+    blue: '#2f6fed', teal: '#1f9d8f', purple: '#7a5af8',
+    coral: '#e4685a', pink: '#d6568c', green: '#3f9b52', amber: '#c98a19',
+  };
+  function applyAccent(id) {
+    const color = ACCENTS[id];
+    if (!color) return;
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-soft', hexToSoft(color));
+  }
+  // 把主题色转成 12% 透明度的底色，用于「置顶」这类选中态
+  function hexToSoft(hex) {
+    const n = parseInt(hex.replace('#', ''), 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return 'rgba(' + r + ', ' + g + ', ' + b + ', 0.13)';
+  }
+  applyAccent(theme.accent || 'blue');
+
+  const el = id => document.getElementById(id);
+  const dom = {
+    list: el('list'), count: el('count'), search: el('search'),
+    editor: el('editor'), placeholder: el('placeholder'), placeholderText: el('placeholder-text'),
+    title: el('title'), body: el('body'), colors: el('colors'),
+    pin: el('pin'), del: el('del'), status: el('status'),
+  };
+
+  const COLORS = ['yellow', 'blue', 'green', 'pink', 'purple', 'gray'];
+  const SAVE_DELAY = 650;
+  const state = {
+    notes: [],
+    stats: { total: 0, pinned: 0 },
+    currentId: null,
+    query: '',
+    dirty: false,
+    seq: 0,
+    saveTimer: 0,
+    statusTimer: 0,
+    deleteArmed: 0,
+    loading: false,
+  };
+
+  // ════════════════════════════════════════════
+  // 二、通信：调插件自己的能力
+  // ════════════════════════════════════════════
+  async function callPlugin(method, params) {
+    const res = await fetch('http://127.0.0.1:' + window.__PLUGIN_PORT__ + '/invoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Plugin-Token': window.__PLUGIN_TOKEN__ },
+      body: JSON.stringify({ id: ++state.seq, method, params: params || {} }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '插件调用失败');
+    return data.data;
+  }
+
+  function fail(err) {
+    dom.status.textContent = '出错';
+    dom.status.title = String(err && err.message ? err.message : err);
+    console.error(err);
+  }
+
+  // ════════════════════════════════════════════
+  // 三、渲染
+  // ════════════════════════════════════════════
+  function esc(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  function timeLabel(iso) {
+    const t = Date.parse(iso);
+    if (!t) return '';
+    const diff = (Date.now() - t) / 1000;
+    if (diff < 60) return '刚刚';
+    if (diff < 3600) return Math.floor(diff / 60) + ' 分钟前';
+    const d = new Date(t);
+    const now = new Date();
+    const hhmm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    if (d.toDateString() === now.toDateString()) return '今天 ' + hhmm;
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (d.toDateString() === yesterday.toDateString()) return '昨天 ' + hhmm;
+    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+    return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+
+  function itemHtml(note) {
+    const active = note.id === state.currentId ? ' active' : '';
+    const pin = note.pinned ? '<span class="pin-mark">' + lucideIcon('Pin', 12) + '</span>' : '';
+    const snippet = note.snippet ? '<span class="s">' + esc(note.snippet) + '</span>' : '';
+    return '<button class="note-item' + active + '" data-id="' + note.id + '" data-color="' + note.color + '">' +
+      '<span class="row1"><span class="t">' + esc(note.display_title) + '</span>' + pin + '</span>' +
+      snippet +
+      '<span class="time">' + esc(timeLabel(note.updated_at || note.created_at)) + '</span>' +
+      '</button>';
+  }
+
+  function renderList() {
+    if (!state.notes.length) {
+      dom.list.innerHTML = '<div class="list-empty">' +
+        (state.query ? '没有匹配「' + esc(state.query) + '」的便签' : '还没有便签') + '</div>';
+      return;
+    }
+    dom.list.innerHTML = state.notes.map(itemHtml).join('');
+    dom.list.querySelectorAll('.note-item').forEach(node => {
+      node.addEventListener('click', () => selectNote(node.dataset.id));
+    });
+  }
+
+  function renderCount() {
+    const total = state.stats.total || 0;
+    dom.count.textContent = total ? total + ' 条' : '';
+  }
+
+  function currentNote() {
+    return state.notes.find(n => n.id === state.currentId) || null;
+  }
+
+  function renderEditor() {
+    const note = currentNote();
+    const hasNote = !!note;
+    dom.editor.hidden = !hasNote;
+    dom.placeholder.hidden = hasNote;
+    if (!hasNote) {
+      if (state.query) {
+        dom.placeholderText.textContent = '没有匹配「' + state.query + '」的便签';
+      } else if (state.stats.total) {
+        dom.placeholderText.textContent = '从左侧选一条便签开始编辑';
+      } else {
+        dom.placeholderText.innerHTML = '还没有便签，点「＋ 新建」或按 <span class="kbd">Ctrl</span>+<span class="kbd">N</span>';
+      }
+      document.body.dataset.color = 'yellow';
+      return;
+    }
+    dom.title.value = note.title || '';
+    dom.body.value = note.body || '';
+    document.body.dataset.color = note.color;
+    dom.pin.classList.toggle('on', !!note.pinned);
+    dom.pin.querySelector('#pin-text').textContent = note.pinned ? '已置顶' : '置顶';
+    dom.colors.querySelectorAll('.swatch').forEach(sw => {
+      sw.classList.toggle('active', sw.dataset.color === note.color);
+    });
+  }
+
+  function setStatus(text) {
+    dom.status.textContent = text;
+    clearTimeout(state.statusTimer);
+    state.statusTimer = setTimeout(() => { dom.status.textContent = ''; }, 2200);
+  }
+
+  // ════════════════════════════════════════════
+  // 四、数据流：加载 / 保存 / 切换
+  // ════════════════════════════════════════════
+  /** 只同步列表与计数：调用方自己决定要不要重绘编辑区 */
+  function syncNotes(data) {
+    if (!data) return;
+    state.notes = data.notes || [];
+    state.stats = data.stats || { total: 0, pinned: 0 };
+    if (state.currentId && !state.notes.some(n => n.id === state.currentId)) {
+      state.currentId = null;
+    }
+    if (!state.currentId && state.notes.length) state.currentId = state.notes[0].id;
+    renderList();
+    renderCount();
+  }
+
+  /** 列表 + 编辑区一起刷新（换便签、改颜色、删除后使用） */
+  function applySnapshot(data) {
+    syncNotes(data);
+    renderEditor();
+  }
+
+  async function reload(query) {
+    if (state.loading) return;
+    state.loading = true;
+    try {
+      // 先把编辑区里没落盘的内容写掉，避免搜索后被旧数据覆盖
+      await flush();
+      const data = await callPlugin('note.state', { query: query != null ? query : state.query });
+      applySnapshot(data);
+    } catch (err) {
+      fail(err);
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  function scheduleSave() {
+    state.dirty = true;
+    clearTimeout(state.saveTimer);
+    state.saveTimer = setTimeout(flush, SAVE_DELAY);
+  }
+
+  /** 把当前编辑区的内容写回插件；失败保留 dirty，下次输入再试 */
+  async function flush() {
+    clearTimeout(state.saveTimer);
+    state.saveTimer = 0;
+    if (!state.dirty) return;
+    const note = currentNote();
+    if (!note) { state.dirty = false; return; }
+    const patch = { title: dom.title.value, body: dom.body.value };
+    state.dirty = false;
+    try {
+      const data = await callPlugin('note.update', { id: note.id, patch });
+      // 只刷新列表：编辑区不能重绘，否则输入到一半光标会跳到末尾
+      syncNotes(data);
+      setStatus('已保存');
+    } catch (err) {
+      state.dirty = true;
+      fail(err);
+    }
+  }
+
+  async function selectNote(id) {
+    if (id === state.currentId) return;
+    await flush();
+    state.currentId = id;
+    resetDeleteArm();
+    renderList();
+    renderEditor();
+    if (!dom.title.value) dom.title.focus();
+  }
+
+  async function createNote(body) {
+    await flush();
+    try {
+      const data = await callPlugin('note.create', body ? { body } : {});
+      state.currentId = data.note.id;
+      state.query = '';
+      dom.search.value = '';
+      applySnapshot(data);
+      dom.title.focus();
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  async function patchCurrent(patch) {
+    const note = currentNote();
+    if (!note) return;
+    try {
+      const data = await callPlugin('note.update', { id: note.id, patch });
+      applySnapshot(data);
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  function resetDeleteArm() {
+    clearTimeout(state.deleteArmed);
+    state.deleteArmed = 0;
+    dom.del.querySelector('#del-text').textContent = '删除';
+    dom.del.classList.remove('on');
+  }
+
+  async function removeCurrent() {
+    const note = currentNote();
+    if (!note) return;
+    // 两步确认：WebView 里的 confirm() 不可靠，改成按钮二次点击
+    if (!state.deleteArmed) {
+      state.deleteArmed = setTimeout(resetDeleteArm, 3500);
+      dom.del.textContent = '再点一次删除';
+      dom.del.classList.add('on');
+      return;
+    }
+    resetDeleteArm();
+    try {
+      const data = await callPlugin('note.delete', { id: note.id });
+      state.currentId = null;
+      state.dirty = false;
+      clearTimeout(state.saveTimer);
+      applySnapshot(data);
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  // ════════════════════════════════════════════
+  // 五、事件绑定
+  // ════════════════════════════════════════════
+  COLORS.forEach(color => {
+    const sw = document.createElement('button');
+    sw.className = 'swatch';
+    sw.dataset.color = color;
+    sw.title = '换底色';
+    sw.addEventListener('click', () => patchCurrent({ color }));
+    dom.colors.appendChild(sw);
+  });
+
+  dom.title.addEventListener('input', scheduleSave);
+  dom.body.addEventListener('input', scheduleSave);
+  dom.pin.addEventListener('click', () => {
+    const note = currentNote();
+    if (note) patchCurrent({ pinned: !note.pinned });
+  });
+  dom.del.addEventListener('click', removeCurrent);
+  el('new').addEventListener('click', () => createNote(''));
+
+  let searchTimer = 0;
+  dom.search.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      state.query = dom.search.value.trim();
+      reload(state.query);
+    }, 160);
+  });
+
+  window.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'n') { e.preventDefault(); createNote(''); return; }
+    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); flush(); return; }
+    if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); dom.search.focus(); dom.search.select(); return; }
+    if (e.key === 'Escape') {
+      if (document.activeElement === dom.search) { dom.search.blur(); return; }
+      if (state.deleteArmed) resetDeleteArm();
+    }
+  });
+
+  // 切到后台/关窗前把没落盘的内容写掉（异步请求在关窗时可能被截断）
+  window.addEventListener('blur', flush);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+
+  // ════════════════════════════════════════════
+  // 六、启动
+  // ════════════════════════════════════════════
+  // 打开时若当前是一条空白便签，直接把光标放到标题，进来就能写
+  reload('').then(() => {
+    const note = currentNote();
+    if (note && !note.title && !note.body) dom.title.focus();
+  });
+})();
+</script>
+<script>document.getElementById('brand-icon').innerHTML=lucideIcon('NotebookPen',18);document.getElementById('search-icon').innerHTML=lucideIcon('Search',15);document.getElementById('pin-icon').innerHTML=lucideIcon('Pin',13);document.getElementById('del-icon').innerHTML=lucideIcon('Trash2',13);document.getElementById('placeholder-icon').innerHTML=lucideIcon('NotebookPen',42);</script>
+</body>
+</html>

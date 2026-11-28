@@ -23,7 +23,6 @@ use windows::{
 
 use crate::assets::*;
 use crate::autorun::*;
-use crate::bookmarks::*;
 use crate::defaults::*;
 use crate::favicon::*;
 use crate::icons::*;
@@ -57,7 +56,7 @@ pub(crate) struct ImportScanSummary {
 /// 线程模型与 batch_refresh_icons 一致（std::thread，线程数 = min(条目数, 8)）。
 /// 逐条推送 import-progress 事件（payload：done/total/name/status/message）。
 ///
-/// ⚠️ 必须保持 async + spawn_blocking：同步命令跑在主线程，内部 join 工作线程
+/// 注意：必须保持 async + spawn_blocking：同步命令跑在主线程，内部 join 工作线程
 /// 会把主线程堵死（批量导入时窗口假死，与批量重置图标同一问题）。
 #[command]
 pub async fn import_scan_items(
@@ -72,7 +71,9 @@ pub async fn import_scan_items(
 }
 
 /// 批量导入的实际执行体（阻塞，运行于阻塞线程池）。
-fn import_scan_items_blocking(
+/// 供 v2 插件的 `plugin_add_provider_entries` 复用：插件只交扫描结果，
+/// 图标提取与封面落盘仍走同一条宿主流水线。
+pub(crate) fn import_scan_items_blocking(
     app: tauri::AppHandle,
     items: Vec<ExeInfo>,
     category_id: String,
@@ -120,7 +121,7 @@ fn import_scan_items_blocking(
 
                 // 平台封面落盘（来源由扫描结果携带：本地复制优先，缺失走下载，失败静默）
                 let cover_path = match (&provider, &item.cover) {
-                    (Some(p), Some(c)) => crate::plugin_host::obtain_provider_cover(c, &p.id, &p.item_id),
+                    (Some(p), Some(c)) => crate::plugin_v2::provider::obtain_provider_cover(c, &p.id, &p.item_id),
                     _ => String::new(),
                 };
 

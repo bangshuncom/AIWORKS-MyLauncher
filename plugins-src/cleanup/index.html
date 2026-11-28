@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>清理冗余资源</title>
+<style>
+  :root {
+    --bg: #f7f5f1;
+    --panel: #ffffff;
+    --text: #2f2a23;
+    --muted: #857c6e;
+    --line: rgba(48, 42, 33, 0.1);
+    --hover: rgba(48, 42, 33, 0.06);
+    --accent: #2f6fed;
+    --accent-soft: rgba(47, 111, 237, 0.12);
+    --danger: #c0453b;
+    --danger-soft: rgba(192, 69, 59, 0.12);
+    --radius: 12px;
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1c1f;
+    --panel: #24262a;
+    --text: #ecebe8;
+    --muted: #9a978f;
+    --line: rgba(255, 250, 240, 0.12);
+    --hover: rgba(255, 250, 240, 0.08);
+    --accent: #6f9bff;
+    --accent-soft: rgba(111, 155, 255, 0.16);
+    --danger: #e27065;
+    --danger-soft: rgba(226, 112, 101, 0.16);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.55 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    gap: 12px;
+  }
+  h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; }
+  button {
+    font: inherit;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  button:hover:not(:disabled) { background: var(--hover); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  button.primary:hover:not(:disabled) { filter: brightness(1.06); }
+  button.danger { border-color: var(--danger); color: var(--danger); }
+  button.danger:hover:not(:disabled) { background: var(--danger-soft); }
+  button.danger.armed { background: var(--danger); color: #fff; border-color: transparent; }
+  .stat { font-size: 13px; color: var(--muted); }
+  .stat b { color: var(--text); }
+  .list { flex: 1; overflow: auto; padding: 4px 6px; }
+  .empty { color: var(--muted); text-align: center; padding: 44px 0; }
+  .group { margin-bottom: 6px; }
+  .group-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 8px; cursor: default;
+  }
+  .group-head:hover { background: var(--hover); }
+  .group-name { font-weight: 600; }
+  .group-meta { color: var(--muted); font-size: 12px; }
+  .file {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 8px 4px 28px; border-radius: 8px;
+  }
+  .file:hover { background: var(--hover); }
+  .file .name {
+    flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 13px;
+  }
+  .file .size { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
+  .msg { font-size: 13px; min-height: 20px; }
+  .msg.error { color: var(--danger); }
+  .msg.ok { color: var(--accent); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>清理冗余资源</h1>
+    <div class="sub">扫描没有被任何条目 / 分类 / LOGO 引用的图标与封面文件；删除即移入回收站，可随时还原</div>
+  </header>
+
+  <div class="panel row">
+    <button id="scanBtn" class="primary">扫描</button>
+    <span class="stat">文件 <b id="statCount">0</b></span>
+    <span class="stat">占用 <b id="statSize">0 B</b></span>
+    <span class="grow"></span>
+    <button id="allBtn" disabled>全选</button>
+    <button id="noneBtn" disabled>全不选</button>
+  </div>
+
+  <div class="panel list" id="list"><div class="empty">点击「扫描」查找冗余文件</div></div>
+
+  <div class="panel row">
+    <span class="msg" id="msg"></span>
+    <span class="grow"></span>
+    <button id="cleanBtn" class="danger" disabled>移入回收站</button>
+  </div>
+
+<script>
+(() => {
+  // ─── 主题：跟随宿主注入的 theme/skin/accent ───
+  const theme = window.__PLUGIN_THEME__ || {};
+  if (theme.theme === 'dark') {
+    document.documentElement.dataset.theme = 'dark';
+  } else if (theme.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.documentElement.dataset.theme = 'dark';
+  }
+  if (theme.accent) {
+    document.documentElement.style.setProperty('--accent', accentOf(theme.accent));
+  }
+
+  function accentOf(id) {
+    const map = {
+      blue: '#2f6fed', teal: '#1f9d8f', purple: '#7a5af8',
+      coral: '#e4685a', pink: '#d6568c', green: '#3f9b52', amber: '#c98a19',
+    };
+    return map[id] || map.blue;
+  }
+
+  const el = id => document.getElementById(id);
+  const state = { items: [], selected: new Set(), seq: 0, busy: false, armedUntil: 0 };
+
+  // ─── 与宿主通信（同源，token 由宿主注入）───
+  async function callHost(method, params) {
+    const res = await fetch('/rpc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Plugin-Token': window.__PLUGIN_TOKEN__ },
+      body: JSON.stringify({ id: ++state.seq, method, params: params || {} }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '宿主调用失败');
+    return data.data;
+  }
+
+  function formatBytes(n) {
+    if (!n) return '0 B';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let i = 0;
+    let v = n;
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    return `${v >= 10 || i === 0 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
+  }
+
+  function message(text, kind) {
+    const node = el('msg');
+    node.textContent = text || '';
+    node.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  /** 按目录分组，目录名从 `icons/custom` 这种相对路径里取。 */
+  function groupItems(items) {
+    const groups = new Map();
+    for (const item of items) {
+      const key = item.dir || '(根目录)';
+      if (!groups.has(key)) groups.set(key, { dir: key, items: [], bytes: 0 });
+      const g = groups.get(key);
+      g.items.push(item);
+      g.bytes += item.size || 0;
+    }
+    return [...groups.values()].sort((a, b) => a.dir.localeCompare(b.dir));
+  }
+
+  function syncStats() {
+    const chosen = state.items.filter(i => state.selected.has(i.path));
+    const bytes = chosen.reduce((sum, i) => sum + (i.size || 0), 0);
+    el('statCount').textContent = String(state.items.length);
+    el('statSize').textContent = formatBytes(state.items.reduce((s, i) => s + (i.size || 0), 0));
+    const hasAny = state.items.length > 0;
+    el('allBtn').disabled = !hasAny;
+    el('noneBtn').disabled = !hasAny;
+    el('cleanBtn').disabled = chosen.length === 0 || state.busy;
+    updateCleanLabel(chosen);
+  }
+
+  function updateCleanLabel(chosen) {
+    const btn = el('cleanBtn');
+    const n = chosen.length;
+    if (Date.now() < state.armedUntil && n > 0) {
+      btn.textContent = `确认移入回收站（${n} 个）`;
+      btn.classList.add('armed');
+    } else {
+      btn.textContent = n > 0 ? `移入回收站（${n} 个）` : '移入回收站';
+      btn.classList.remove('armed');
+    }
+  }
+
+  // ─── 渲染 ───
+  function render() {
+    const list = el('list');
+    list.textContent = '';
+
+    if (state.items.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '没有发现冗余文件，资源目录很干净';
+      list.appendChild(empty);
+      syncStats();
+      return;
+    }
+
+    for (const group of groupItems(state.items)) {
+      list.appendChild(renderGroup(group));
+    }
+    syncStats();
+  }
+
+  function renderGroup(group) {
+    const wrap = document.createElement('div');
+    wrap.className = 'group';
+
+    const head = document.createElement('label');
+    head.className = 'group-head';
+    const headBox = document.createElement('input');
+    headBox.type = 'checkbox';
+    headBox.checked = group.items.every(i => state.selected.has(i.path));
+    headBox.indeterminate = !headBox.checked && group.items.some(i => state.selected.has(i.path));
+    headBox.addEventListener('change', () => {
+      group.items.forEach(i => headBox.checked ? state.selected.add(i.path) : state.selected.delete(i.path));
+      render();
+    });
+
+    const name = document.createElement('span');
+    name.className = 'group-name';
+    name.textContent = group.dir;
+    const meta = document.createElement('span');
+    meta.className = 'group-meta';
+    meta.textContent = `${group.items.length} 个 · ${formatBytes(group.bytes)}`;
+
+    head.append(headBox, name, meta);
+    wrap.appendChild(head);
+
+    for (const item of group.items) {
+      wrap.appendChild(renderFile(item));
+    }
+    return wrap;
+  }
+
+  function renderFile(item) {
+    const row = document.createElement('label');
+    row.className = 'file';
+
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = state.selected.has(item.path);
+    box.addEventListener('change', () => {
+      if (box.checked) state.selected.add(item.path);
+      else state.selected.delete(item.path);
+      render();
+    });
+
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = item.path.split('/').pop() || item.path;
+    name.title = item.path;
+
+    const size = document.createElement('span');
+    size.className = 'size';
+    size.textContent = formatBytes(item.size);
+
+    row.append(box, name, size);
+    return row;
+  }
+
+  // ─── 扫描 ───
+  async function scan() {
+    state.busy = true;
+    el('scanBtn').disabled = true;
+    message('正在扫描…');
+    try {
+      const data = await callHost('plugin_scan_garbage');
+      state.items = data.items || [];
+      // 只保留仍然存在的项，避免旧勾选残留
+      const alive = new Set(state.items.map(i => i.path));
+      state.selected = new Set([...state.selected].filter(p => alive.has(p)));
+      state.armedUntil = 0;
+      message(`扫描完成：${data.count} 个文件，共 ${formatBytes(data.bytes)}`, data.count ? 'ok' : '');
+      render();
+    } catch (err) {
+      message(describeError(err), 'error');
+    } finally {
+      state.busy = false;
+      el('scanBtn').disabled = false;
+      syncStats();
+    }
+  }
+
+  function describeError(err) {
+    const text = String(err.message || err);
+    if (text.includes('permission denied')) {
+      return '缺少 api:cleanup 权限：请在 设置 → 插件 里勾选授予后重试';
+    }
+    return text;
+  }
+
+  // ─── 清理（二次确认，避免误点）───
+  async function clean() {
+    const chosen = [...state.selected];
+    if (chosen.length === 0) return;
+
+    if (Date.now() >= state.armedUntil) {
+      state.armedUntil = Date.now() + 4000;
+      updateCleanLabel(state.items.filter(i => state.selected.has(i.path)));
+      message(`再次点击确认：${chosen.length} 个文件将移入回收站`, 'error');
+      setTimeout(() => { if (Date.now() >= state.armedUntil) { state.armedUntil = 0; render(); } }, 4200);
+      return;
+    }
+
+    state.busy = true;
+    state.armedUntil = 0;
+    el('cleanBtn').disabled = true;
+    message('正在移入回收站…');
+    try {
+      const r = await callHost('plugin_clean_garbage', { paths: chosen });
+      const parts = [`已移入回收站 ${r.deleted} 个文件`];
+      if (r.bytes) parts.push(`释放 ${formatBytes(r.bytes)}`);
+      if (r.rejected && r.rejected.length) parts.push(`跳过 ${r.rejected.length} 个（已被引用或不在白名单）`);
+      if (r.failed && r.failed.length) parts.push(`${r.failed.length} 个失败`);
+      state.selected.clear();
+      message(parts.join('，'), r.failed && r.failed.length ? 'error' : 'ok');
+    } catch (err) {
+      message(describeError(err), 'error');
+    } finally {
+      state.busy = false;
+      await scan();
+    }
+  }
+
+  el('scanBtn').addEventListener('click', scan);
+  el('cleanBtn').addEventListener('click', clean);
+  el('allBtn').addEventListener('click', () => {
+    state.items.forEach(i => state.selected.add(i.path));
+    render();
+  });
+  el('noneBtn').addEventListener('click', () => {
+    state.selected.clear();
+    render();
+  });
+
+  scan();
+})();
+</script>
+</body>
+</html>

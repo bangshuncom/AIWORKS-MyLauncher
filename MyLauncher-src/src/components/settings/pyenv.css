@@ -1,0 +1,41 @@
+/* 插件页 · Python 环境卡片样式（PyEnvPanel.vue 引入） */
+
+.pyenv {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg, 12px);
+  padding: 12px;
+  background: var(--color-bg-elevated, var(--color-bg));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pyenv-head { display: flex; align-items: center; gap: 8px; }
+.pyenv-title { font-size: 13px; font-weight: 600; color: var(--color-text); }
+.pyenv-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.pyenv-dot.ok { background: var(--color-success, #3f9b52); }
+.pyenv-dot.bad { background: var(--color-danger, #d9534f); }
+.pyenv-head-actions { display: flex; gap: 6px; margin-left: auto; }
+
+.pyenv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 6px 16px;
+}
+.pyenv-item { display: flex; gap: 6px; font-size: 12px; align-items: baseline; min-width: 0; }
+.pyenv-key { color: var(--color-text-tertiary, var(--color-text-secondary)); flex-shrink: 0; }
+.pyenv-val { color: var(--color-text); word-break: break-all; }
+.pyenv-val.good { color: var(--color-success, #3f9b52); }
+.pyenv-val.warn { color: var(--color-warning, #c8791a); }
+.pyenv-path { font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+
+.pyenv-edit { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed var(--color-border); padding-top: 8px; }
+.pyenv-label { font-size: 12px; font-weight: 600; color: var(--color-text-secondary); }
+.pyenv-edit-row { display: flex; gap: 6px; align-items: center; }
+.pyenv-edit-row input {
+  flex: 1; min-width: 0;
+  font-size: 12px; padding: 5px 8px;
+  border-radius: 8px; border: 1px solid var(--color-border);
+  background: transparent; color: var(--color-text);
+}
+.pyenv-warning { font-size: 12px; color: var(--color-warning, #c8791a); word-break: break-all; }
+.pyenv-hint { font-size: 11px; color: var(--color-text-secondary); line-height: 1.6; }

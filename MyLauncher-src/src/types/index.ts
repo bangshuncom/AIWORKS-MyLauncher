@@ -3,7 +3,7 @@
 // ════════════════════════════════════════════
 
 export interface ImageResource {
-  type: 'custom' | 'default' | 'extracted' | 'emoji'
+  type: 'custom' | 'default' | 'extracted' | 'lucide' | 'builtin'
   source: string
 }
 
@@ -74,10 +74,10 @@ export interface Environment {
 
 export interface AppConfig {
   version: string
-  /** LOGO 图标（emoji 字符或自定义图片相对路径，按 logo_icon_type 区分），默认 🪷 */
+  /** LOGO 图标（Lucide 图标名或自定义图片相对路径，按 logo_icon_type 区分），默认 Flower2 */
   logo_icon: string
-  /** LOGO 图标类型: "emoji"（字符） | "custom"（上传的图片相对路径） */
-  logo_icon_type: 'emoji' | 'custom'
+  /** LOGO 图标类型: "lucide"（图标名） | "custom"（上传的图片相对路径） */
+  logo_icon_type: 'lucide' | 'custom'
   /** LOGO 文字，默认 "MyLauncher" */
   logo_text: string
   /** LOGO 图片相对路径（如 "assets/logo/xxx.png"），空表示未设置 */
@@ -92,8 +92,14 @@ export interface AppConfig {
   favicon_api_sources: string[]
   /** 界面主题: "light" 明亮 | "dark" 暗黑 | "system" 跟随系统 */
   theme: 'light' | 'dark' | 'system'
+  /** 主题色预设 id: blue(默认) | teal | purple | coral | pink | green | amber */
+  accent_color?: string
   /** 侧导航是否折叠（隐藏） */
   sidebar_collapsed: boolean
+  /** 侧导航折叠/展开按钮样式: circle(悬浮圆钮) | ghost(极简箭头) | tab(贴边凸耳) | pill(悬浮胶囊) */
+  sidebar_toggle_style?: string
+  /** 界面风格: soft(柔和卡片) | minimal(极简扁平) | glass(玻璃拟态) | fluent(经典 Win11) */
+  ui_skin?: string
   /** 竖向卡片封面宽高比例，如 "16:9" | "4:3" | "1:1" | "3:4" | "9:16" */
   card_cover_ratio: string
   /** 瀑布流封面图最大高度（px），默认 480 */
@@ -102,6 +108,8 @@ export interface AppConfig {
   language: string
   /** 已停用的插件 id 列表（设置页开关控制；停用后不参与扫描与平台下拉） */
   disabled_plugins?: string[]
+  /** 插件 Python 解释器路径；空 = 系统 PATH 中的 python */
+  plugin_python_path?: string
 }
 
 /** 语言文件 meta 信息（lang/*.json 文件头） */
@@ -208,29 +216,110 @@ export interface ProviderItemResult {
   icon_path: string
 }
 
-/** 插件面板条目（list_plugins 返回） */
-export interface PluginInfo {
+/** 平台扫描插件（plugin_v2_platforms 返回） */
+export interface PlatformInfo {
+  id: string
+  name: string
+  /** 平台客户端是否已安装 */
+  installed: boolean
+  enabled: boolean
+}
+
+/** v2 插件的一条权限状态 */
+export interface PluginV2Permission {
+  id: string
+  /** 敏感权限须用户在设置页手动授予 */
+  sensitive: boolean
+  /** manifest 是否声明了该权限 */
+  declared: boolean
+  /** 当前是否已授予 */
+  granted: boolean
+}
+
+/** v2 插件的设置项（manifest.settings 声明，宿主渲染表单） */
+export interface PluginV2Setting {
+  key: string
+  type: string
+  label: string
+  default: unknown
+  /** type === 'select' 时的候选项 */
+  options?: string[]
+}
+
+/** v2（Python 脚本）插件状态 */
+export interface PluginV2Status {
   id: string
   name: string
   version: string
-  /** 插件目录绝对路径 */
-  dir: string
-  /** ok | error */
+  description: string
   status: 'ok' | 'error'
-  /** 状态说明（error 时为人能看懂的原因） */
   message: string
-  /** 能力列表（scan_dir / scan_id） */
-  capabilities: string[]
-  /** 平台是否检测到安装（manifest 提供 installed_check 时才有值） */
-  installed: boolean | null
-  /** 是否启用（设置页开关控制；停用后不参与扫描与平台下拉） */
+  declared: string[]
+  granted: string[]
+  permissions: PluginV2Permission[]
+  running: boolean
+  port: number
+  pid: number
+  /** manifest 是否声明了自绘窗口 */
+  has_window: boolean
+  settings: PluginV2Setting[]
   enabled: boolean
-  /** 入口文件修改时间 */
-  entry_mtime: string
+  /** manifest 是否声明了快捷按钮 */
+  has_quick: boolean
+  /** 该插件的按钮是否出现在底栏快速启动区 */
+  quick_visible: boolean
 }
 
-/** 文件/文件夹信息 */
-export interface FileInfo {
+/** 底栏快速启动区的一个按钮（插件 manifest.quickLaunch 声明） */
+export interface PluginQuickAction {
+  plugin_id: string
+  plugin_name: string
+  id: string
+  label: string
+  icon: string
+  /** 'window' 打开插件窗口 | 'invoke' 临时调用一次插件能力 */
+  action: 'window' | 'invoke'
+}
+
+/** 右侧插件抽屉里的一个插件条目 */
+export interface DrawerItem {
+  plugin_id: string
+  name: string
+  icon: string
+  has_window: boolean
+  /** 首个快捷按钮 id；空 = 插件没声明快捷按钮 */
+  action_id: string
+  action_label: string
+  /** 是否出现在底栏（插件自身开关） */
+  in_bar: boolean
+}
+
+/** 本机 Python 环境（插件解释器） */
+export interface PyEnvInfo {
+  found: boolean
+  version: string
+  exe_path: string
+  /** 是否来自系统 PATH */
+  in_path: boolean
+  /** pip 源地址；空 = 未配置（官方 PyPI） */
+  pip_index_url: string
+  pip_accelerated: boolean
+  /** 'env' | 'pip.ini' | 'none' */
+  pip_source: string
+  custom_path: string
+  custom_exists: boolean
+  effective_command: string
+  warning: string
+}
+
+/** 自检单步结果 */
+export interface SelfCheckStep {
+  name: string
+  ok: boolean
+  detail: string
+}
+
+/** 文件/文件夹信息 */export interface FileInfo {
   name: string
   entry_type: string  // "folder" | "file"
   icon_path: string
@@ -279,29 +368,6 @@ export interface InitResult {
   data_dir: string
 }
 
-/** 浏览器书签链接 */
-export interface BookmarkLink {
-  title: string
-  url: string
-  /** 已保存的图标相对路径（空字符串表示无图标） */
-  icon_path: string
-}
-
-/** 浏览器书签文件夹（可嵌套） */
-export interface BookmarkFolder {
-  title: string
-  links: BookmarkLink[]
-  children: BookmarkFolder[]
-}
-
-/** 书签解析结果 */
-export interface BookmarkParseResult {
-  folders: BookmarkFolder[]
-  root_links: BookmarkLink[]
-  total_links: number
-  total_folders: number
-}
-
 // 视图模式
 export type ViewMode = 'vertical_card' | 'horizontal_card' | 'icon_grid' | 'table' | 'waterfall'
 
@@ -315,18 +381,6 @@ export interface AppxAppInfo {
   app_key: string
   /** 提取的图标相对路径（空表示未提取） */
   icon_path: string
-}
-
-/** 过期资源扫描/清理结果 */
-export interface AssetCleanResult {
-  /** 过期文件数 */
-  orphan_count: number
-  /** 过期文件总字节数 */
-  orphan_bytes: number
-  /** 实际删除的文件数（仅清理时有值） */
-  deleted_count: number
-  /** 实际释放的字节数（仅清理时有值） */
-  deleted_bytes: number
 }
 
 /** 图标重提取结果 */
@@ -396,3 +450,6 @@ export interface ImportScanSummary {
   /** 新导入并已写盘的 Entry（含 id，前端直接同步内存状态） */
   entries: Entry[]
 }
+
+/** 设置对话框的 Tab 标识（外部打开时可指定定位到哪个 Tab） */
+export type SettingsTabId = 'appearance' | 'advanced' | 'plugins'

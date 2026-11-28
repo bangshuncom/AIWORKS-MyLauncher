@@ -1,78 +1,297 @@
 /* ════════════════════════════════════════════
-   MyLauncher 全局样式 - Fluent Design 风格
+   MyLauncher 全局样式 — 柔和卡片风（Soft UI）
+   暖调中性底 + 彩色柔光底板 + 大圆角 + 轻阴影
    ════════════════════════════════════════════ */
 
 :root {
+  /* ─── 主色（默认 = 微软蓝，可用 data-accent 切换整套）─── */
   --color-primary: #0078d4;
   --color-primary-light: #2b88d8;
   --color-primary-dark: #005a9e;
-  --color-primary-bg: #eff6fc;
+  --color-primary-bg: #eaf3fc;
+  --color-primary-glow: rgba(0, 120, 212, 0.14);
+  --accent-gradient: linear-gradient(135deg, #4f9bea 0%, #0078d4 100%);
 
-  --color-bg: #fafafa;
+  /* ─── 背景（暖调中性，层次靠色深而非描边）─── */
+  --color-bg: #f7f6f3;
   --color-bg-card: #ffffff;
-  --color-bg-hover: #f0f0f0;
-  --color-bg-sidebar: #f5f5f5;
+  --color-bg-hover: #f1efea;
+  --color-bg-sidebar: #f2f1ec;
+  /* 导航项 hover 叠色：暖调半透明黑，压在暖灰侧栏/白卡上都看得出，但只轻轻一层 */
+  --color-hover-overlay: rgba(48, 42, 33, 0.065);
 
-  --color-text: #1a1a1a;
-  --color-text-secondary: #606060;
-  --color-text-tertiary: #909090;
+  /* ─── 文字 ─── */
+  --color-text: #23211e;
+  --color-text-secondary: #6b675f;
+  --color-text-tertiary: #9a958c;
 
-  --color-border: #e0e0e0;
-  --color-border-light: #efefef;
+  /* ─── 描边 ─── */
+  --color-border: #e6e3db;
+  --color-border-light: #f0eee8;
 
-  --color-danger: #d13438;
-  --color-danger-bg: #fde7e7;
-  --color-warning: #f7630c;
-  --color-success: #107c10;
+  /* ─── 语义色 ─── */
+  --color-danger: #d0453f;
+  --color-danger-bg: #fdeceb;
+  --color-warning: #c8791a;
+  --color-success: #3f8a34;
 
-  --color-shadow: rgba(0, 0, 0, 0.08);
-  --color-shadow-strong: rgba(0, 0, 0, 0.16);
+  /* ─── 阴影（三级 elevation）─── */
+  --shadow-1: 0 1px 2px rgba(35, 33, 30, 0.04), 0 1px 3px rgba(35, 33, 30, 0.05);
+  --shadow-2: 0 4px 12px rgba(35, 33, 30, 0.07), 0 2px 4px rgba(35, 33, 30, 0.04);
+  --shadow-3: 0 12px 32px rgba(35, 33, 30, 0.12), 0 4px 8px rgba(35, 33, 30, 0.05);
+  /* 兼容旧变量名 */
+  --color-shadow: rgba(35, 33, 30, 0.06);
+  --color-shadow-strong: rgba(35, 33, 30, 0.12);
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* ─── 圆角阶梯 ─── */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 999px;
 
-  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  /* ─── 间距阶梯 ─── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* ─── 字号阶梯 ─── */
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+
+  /* ─── 动效 ─── */
+  --transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   --font: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
 
-  /* 顶部/底部导航与侧栏的淡雅渐变底（暗色下由主题类覆盖） */
-  --gradient-nav: linear-gradient(180deg, #f7f9fc 0%, #f4f6fa 100%);
-  --gradient-top: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
-  --color-path-invalid: #fbd0d0;
+  /* 顶部/侧栏底色（暗色下由主题类覆盖） */
+  --gradient-nav: #f7f6f3;
+  --gradient-top: #ffffff;
+  --color-path-invalid: #fbd7d4;
 }
 
-/* ─── 暗色主题（html.dark 类切换，Win11 暗色风格） ─── */
+/* ─── 暗色主题 ─── */
 html.dark {
   --color-primary: #4cc2ff;
-  --color-primary-light: #6ccdfc;
-  --color-primary-dark: #99ebff;
+  --color-primary-light: #7ed4ff;
+  --color-primary-dark: #a5e3ff;
   --color-primary-bg: rgba(76, 194, 255, 0.14);
+  --color-primary-glow: rgba(76, 194, 255, 0.2);
+  --accent-gradient: linear-gradient(135deg, #7ed4ff 0%, #2f9fd6 100%);
 
-  --color-bg: #202020;
-  --color-bg-card: #2c2c2c;
-  --color-bg-hover: #383838;
-  --color-bg-sidebar: #272727;
+  --color-bg: #1b1b1a;
+  --color-bg-card: #242423;
+  --color-bg-hover: #2e2e2c;
+  --color-bg-sidebar: #202020;
+  --color-hover-overlay: rgba(255, 250, 240, 0.09);
 
-  --color-text: #f3f3f3;
-  --color-text-secondary: #cfcfcf;
-  --color-text-tertiary: #9e9e9e;
+  --color-text: #f2f0ec;
+  --color-text-secondary: #c6c3bc;
+  --color-text-tertiary: #928f88;
 
-  --color-border: #454545;
-  --color-border-light: #3a3a3a;
+  --color-border: #34332f;
+  --color-border-light: #2a2927;
 
-  --color-danger: #ff99a4;
-  --color-danger-bg: rgba(227, 59, 75, 0.18);
-  --color-warning: #ffa657;
-  --color-success: #6ccb5f;
+  --color-danger: #ff8f8a;
+  --color-danger-bg: rgba(208, 69, 63, 0.18);
+  --color-warning: #ffb45c;
+  --color-success: #7ecb6a;
 
-  --color-shadow: rgba(0, 0, 0, 0.4);
-  --color-shadow-strong: rgba(0, 0, 0, 0.56);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.24);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.38), 0 2px 4px rgba(0, 0, 0, 0.24);
+  --shadow-3: 0 12px 32px rgba(0, 0, 0, 0.5), 0 4px 8px rgba(0, 0, 0, 0.3);
+  --color-shadow: rgba(0, 0, 0, 0.3);
+  --color-shadow-strong: rgba(0, 0, 0, 0.45);
 
-  --gradient-nav: linear-gradient(180deg, #2b2b2b 0%, #272727 100%);
-  --gradient-top: linear-gradient(180deg, #2f2f2f 0%, #2c2c2c 100%);
-  --color-path-invalid: #5c3236;
+  --gradient-nav: #202020;
+  --gradient-top: #242423;
+  --color-path-invalid: #4d2b2b;
 }
+
+/* ════════════════════════════════════════════
+   主题色预设（data-accent 挂在 html 上）
+   每个预设：浅色一套 + 暗色一套
+   ════════════════════════════════════════════ */
+
+/* 青绿 teal */
+html[data-accent="teal"] {
+  --color-primary: #0e8f76;
+  --color-primary-light: #17a98c;
+  --color-primary-dark: #0a6b58;
+  --color-primary-bg: #e7f6f1;
+  --color-primary-glow: rgba(14, 143, 118, 0.16);
+  --accent-gradient: linear-gradient(135deg, #2bc0a0 0%, #0e8f76 100%);
+}
+html.dark[data-accent="teal"] {
+  --color-primary: #4ed9b8;
+  --color-primary-light: #7cefd3;
+  --color-primary-dark: #9bf5df;
+  --color-primary-bg: rgba(78, 217, 184, 0.14);
+  --color-primary-glow: rgba(78, 217, 184, 0.22);
+  --accent-gradient: linear-gradient(135deg, #7cefd3 0%, #2bb695 100%);
+}
+
+/* 紫 purple */
+html[data-accent="purple"] {
+  --color-primary: #6e56cf;
+  --color-primary-light: #8974e0;
+  --color-primary-dark: #5340a8;
+  --color-primary-bg: #efecfc;
+  --color-primary-glow: rgba(110, 86, 207, 0.16);
+  --accent-gradient: linear-gradient(135deg, #9a86ef 0%, #6e56cf 100%);
+}
+html.dark[data-accent="purple"] {
+  --color-primary: #a48bff;
+  --color-primary-light: #bda9ff;
+  --color-primary-dark: #d2c3ff;
+  --color-primary-bg: rgba(164, 139, 255, 0.14);
+  --color-primary-glow: rgba(164, 139, 255, 0.22);
+  --accent-gradient: linear-gradient(135deg, #bda9ff 0%, #7b5fe0 100%);
+}
+
+/* 珊瑚 coral */
+html[data-accent="coral"] {
+  --color-primary: #d95e36;
+  --color-primary-light: #e97a55;
+  --color-primary-dark: #b04524;
+  --color-primary-bg: #fcede7;
+  --color-primary-glow: rgba(217, 94, 54, 0.16);
+  --accent-gradient: linear-gradient(135deg, #f29573 0%, #d95e36 100%);
+}
+html.dark[data-accent="coral"] {
+  --color-primary: #ff9b76;
+  --color-primary-light: #ffb69a;
+  --color-primary-dark: #ffcdb9;
+  --color-primary-bg: rgba(255, 155, 118, 0.14);
+  --color-primary-glow: rgba(255, 155, 118, 0.22);
+  --accent-gradient: linear-gradient(135deg, #ffb69a 0%, #e0703f 100%);
+}
+
+/* 粉 pink */
+html[data-accent="pink"] {
+  --color-primary: #c8467e;
+  --color-primary-light: #da6197;
+  --color-primary-dark: #9e2f60;
+  --color-primary-bg: #fcebf2;
+  --color-primary-glow: rgba(200, 70, 126, 0.16);
+  --accent-gradient: linear-gradient(135deg, #ea7fae 0%, #c8467e 100%);
+}
+html.dark[data-accent="pink"] {
+  --color-primary: #ff8fbc;
+  --color-primary-light: #ffaed0;
+  --color-primary-dark: #ffc9de;
+  --color-primary-bg: rgba(255, 143, 188, 0.14);
+  --color-primary-glow: rgba(255, 143, 188, 0.22);
+  --accent-gradient: linear-gradient(135deg, #ffaed0 0%, #d5568a 100%);
+}
+
+/* 绿 green */
+html[data-accent="green"] {
+  --color-primary: #4c8c2b;
+  --color-primary-light: #5fa536;
+  --color-primary-dark: #3a6b1e;
+  --color-primary-bg: #eff6e7;
+  --color-primary-glow: rgba(76, 140, 43, 0.16);
+  --accent-gradient: linear-gradient(135deg, #78b950 0%, #4c8c2b 100%);
+}
+html.dark[data-accent="green"] {
+  --color-primary: #9bd96a;
+  --color-primary-light: #b4e88a;
+  --color-primary-dark: #c9f0a9;
+  --color-primary-bg: rgba(155, 217, 106, 0.14);
+  --color-primary-glow: rgba(155, 217, 106, 0.22);
+  --accent-gradient: linear-gradient(135deg, #b4e88a 0%, #6fae43 100%);
+}
+
+/* 琥珀 amber */
+html[data-accent="amber"] {
+  --color-primary: #b8770a;
+  --color-primary-light: #d18f1b;
+  --color-primary-dark: #8f5c05;
+  --color-primary-bg: #fdf3e2;
+  --color-primary-glow: rgba(184, 119, 10, 0.16);
+  --accent-gradient: linear-gradient(135deg, #e5a53c 0%, #b8770a 100%);
+}
+html.dark[data-accent="amber"] {
+  --color-primary: #ffc061;
+  --color-primary-light: #ffd28a;
+  --color-primary-dark: #ffe0b0;
+  --color-primary-bg: rgba(255, 192, 97, 0.14);
+  --color-primary-glow: rgba(255, 192, 97, 0.22);
+  --accent-gradient: linear-gradient(135deg, #ffd28a 0%, #d99a2a 100%);
+}
+
+/* ════════════════════════════════════════════
+   设置页主题色色板（--swatch-*，随明暗切换）
+   ════════════════════════════════════════════ */
+:root {
+  --swatch-blue: #0078d4;
+  --swatch-teal: #0e8f76;
+  --swatch-purple: #6e56cf;
+  --swatch-coral: #d95e36;
+  --swatch-pink: #c8467e;
+  --swatch-green: #4c8c2b;
+  --swatch-amber: #b8770a;
+}
+html.dark {
+  --swatch-blue: #4cc2ff;
+  --swatch-teal: #4ed9b8;
+  --swatch-purple: #a48bff;
+  --swatch-coral: #ff9b76;
+  --swatch-pink: #ff8fbc;
+  --swatch-green: #9bd96a;
+  --swatch-amber: #ffc061;
+}
+
+/* ════════════════════════════════════════════
+   图标柔光底板（9 色，按分类稳定映射）
+   plate-N 由 utils/plate.ts 计算后挂类名
+   ════════════════════════════════════════════ */
+.plate-0 { --plate-bg: #f1efe8; --plate-fg: #6b675f; }
+.plate-1 { --plate-bg: #e9f2fb; --plate-fg: #2f6fa8; }
+.plate-2 { --plate-bg: #e6f6f1; --plate-fg: #14795f; }
+.plate-3 { --plate-bg: #efecfc; --plate-fg: #5c46ad; }
+.plate-4 { --plate-bg: #fceee8; --plate-fg: #b8512c; }
+.plate-5 { --plate-bg: #fcecf3; --plate-fg: #a83c69; }
+.plate-6 { --plate-bg: #eef6e8; --plate-fg: #427a26; }
+.plate-7 { --plate-bg: #fdf4e5; --plate-fg: #9a6410; }
+.plate-8 { --plate-bg: #ecf0f8; --plate-fg: #455a91; }
+
+html.dark .plate-0 { --plate-bg: #2a2926; --plate-fg: #b9b5ac; }
+html.dark .plate-1 { --plate-bg: #1f2b36; --plate-fg: #8fbde2; }
+html.dark .plate-2 { --plate-bg: #1c2f2b; --plate-fg: #7fd3bb; }
+html.dark .plate-3 { --plate-bg: #272441; --plate-fg: #b3a3f0; }
+html.dark .plate-4 { --plate-bg: #33241f; --plate-fg: #f0a184; }
+html.dark .plate-5 { --plate-bg: #33212a; --plate-fg: #f093b9; }
+html.dark .plate-6 { --plate-bg: #232f1e; --plate-fg: #a6d986; }
+html.dark .plate-7 { --plate-bg: #302819; --plate-fg: #e8bd7c; }
+html.dark .plate-8 { --plate-bg: #232838; --plate-fg: #9db0dd; }
+
+/* 图标底板本体：柔和底色 + 居中内容 */
+.icon-plate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--plate-bg);
+  color: var(--plate-fg);
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: background var(--transition), box-shadow var(--transition);
+}
+
+/* ════════════════════════════════════════════
+   基础
+   ════════════════════════════════════════════ */
 
 * {
   margin: 0;
@@ -82,7 +301,7 @@ html.dark {
 
 html, body {
   font-family: var(--font);
-  font-size: 14px;
+  font-size: var(--text-md);
   color: var(--color-text);
   background: var(--color-bg);
   height: 100vh;
@@ -98,63 +317,79 @@ html, body {
 
 /* ─── 滚动条 ─── */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c0c0c0;
-  border-radius: 4px;
+  background: rgba(35, 33, 30, 0.16);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: var(--radius-pill);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #a0a0a0;
+  background: rgba(35, 33, 30, 0.3);
+  background-clip: content-box;
 }
 html.dark ::-webkit-scrollbar-thumb {
-  background: #5a5a5a;
+  background: rgba(255, 255, 255, 0.16);
+  background-clip: content-box;
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #6e6e6e;
+  background: rgba(255, 255, 255, 0.3);
+  background-clip: content-box;
 }
 
-/* ─── 通用按钮 ─── */
+/* ════════════════════════════════════════════
+   通用按钮
+   ════════════════════════════════════════════ */
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
   background: var(--color-bg-card);
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--text-base);
+  font-family: var(--font);
   cursor: pointer;
-  transition: all var(--transition);
+  transition: background var(--transition), border-color var(--transition),
+    box-shadow var(--transition), transform var(--transition);
   white-space: nowrap;
 }
 .btn:hover {
-  background: var(--color-bg-hover);
+  background: var(--color-bg-card);
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-glow);
 }
 .btn:active {
   transform: scale(0.97);
 }
 .btn.btn-primary {
-  background: var(--color-primary);
-  color: white;
-  border-color: var(--color-primary);
+  background: var(--accent-gradient);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 2px 8px var(--color-primary-glow);
 }
 .btn.btn-primary:hover {
-  background: var(--color-primary-dark);
+  filter: brightness(1.05);
+  box-shadow: 0 4px 14px var(--color-primary-glow);
+}
+html.dark .btn.btn-primary {
+  color: #10201a;
 }
 .btn.btn-danger {
   color: var(--color-danger);
-  border-color: var(--color-border);
+  border-color: var(--color-border-light);
 }
 .btn.btn-danger:hover {
   background: var(--color-danger-bg);
   border-color: var(--color-danger);
+  box-shadow: none;
 }
 .btn.btn-icon {
   padding: 6px;
@@ -162,83 +397,106 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   justify-content: center;
 }
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
-/* ─── 输入框 ─── */
+/* ════════════════════════════════════════════
+   输入控件
+   ════════════════════════════════════════════ */
 .input, .select, .textarea {
   width: 100%;
-  padding: 7px 10px;
+  padding: 8px 11px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-bg-card);
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--text-base);
   font-family: var(--font);
-  transition: border-color var(--transition);
+  transition: border-color var(--transition), box-shadow var(--transition);
   outline: none;
+}
+.input:hover, .select:hover, .textarea:hover {
+  border-color: var(--color-text-tertiary);
 }
 .input:focus, .select:focus, .textarea:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.15);
+  box-shadow: 0 0 0 3px var(--color-primary-glow);
 }
 .textarea {
   resize: vertical;
   min-height: 60px;
 }
 
-/* ─── 对话框 ─── */
+/* ════════════════════════════════════════════
+   对话框
+   ════════════════════════════════════════════ */
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(30, 28, 25, 0.36);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(3px);
+  animation: overlay-in 0.16s ease-out;
+}
+html.dark .dialog-overlay {
+  background: rgba(0, 0, 0, 0.5);
 }
 .dialog {
   background: var(--color-bg-card);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 8px 32px var(--color-shadow-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-3);
   max-width: 90vw;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
+  animation: dialog-in 0.2s var(--ease-out);
 }
 .dialog-header {
-  padding: 16px 24px;
+  padding: 16px 22px;
   border-bottom: 1px solid var(--color-border-light);
-  font-size: 16px;
+  font-size: var(--text-lg);
   font-weight: 600;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 .dialog-body {
-  padding: 20px 24px;
+  padding: 18px 22px;
   overflow-y: auto;
   flex: 1;
 }
 .dialog-footer {
-  padding: 12px 24px;
+  padding: 12px 22px;
   border-top: 1px solid var(--color-border-light);
   display: flex;
   justify-content: flex-end;
   gap: 8px;
 }
 
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
 /* ─── 标签 ─── */
 .tag {
   display: inline-block;
-  padding: 2px 8px;
+  padding: 2px 9px;
   background: var(--color-primary-bg);
   color: var(--color-primary-dark);
-  border-radius: 10px;
-  font-size: 11px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
   margin-right: 4px;
+  font-weight: 500;
 }
 
 /* ─── 空状态 ─── */
@@ -252,28 +510,30 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   gap: 8px;
 }
 .empty-state .empty-icon {
-  font-size: 48px;
-  opacity: 0.3;
+  font-size: 44px;
+  opacity: 0.28;
 }
 .empty-state .empty-text {
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 /* ─── 右键菜单 ─── */
 .context-menu {
   position: fixed;
   background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  box-shadow: 0 4px 16px var(--color-shadow-strong);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-3);
   z-index: 2000;
-  min-width: 160px;
-  padding: 4px 0;
+  min-width: 168px;
+  padding: 6px;
+  animation: dialog-in 0.14s var(--ease-out);
 }
 .context-menu-item {
-  padding: 7px 16px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--text-base);
   transition: background var(--transition);
 }
 .context-menu-item:hover {
@@ -282,36 +542,44 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 .context-menu-item.danger {
   color: var(--color-danger);
 }
+.context-menu-item.danger:hover {
+  background: var(--color-danger-bg);
+}
 .context-menu-divider {
   height: 1px;
   background: var(--color-border-light);
-  margin: 4px 0;
+  margin: 5px 4px;
 }
 
 /* ─── Toast ─── */
 .toast {
   position: fixed;
-  bottom: 24px;
+  bottom: 26px;
   left: 50%;
   transform: translateX(-50%);
-  background: #323232;
-  color: white;
-  padding: 10px 20px;
-  border-radius: var(--radius-sm);
-  font-size: 13px;
+  background: #2b2926;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-base);
   z-index: 3000;
-  box-shadow: 0 4px 16px var(--color-shadow-strong);
+  box-shadow: var(--shadow-3);
+  animation: toast-in 0.2s var(--ease-out);
 }
 html.dark .toast {
-  background: #f3f3f3;
-  color: #1a1a1a;
+  background: #f2f0ec;
+  color: #1b1b1a;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* ─── 条目通用（五个视图共用）────────────────────────
-   原先每个视图各自复制一份 .batch-checkbox / .admin-badge 及 hover 显隐规则。
-   勾选框的 hover 显隐依赖父级卡片状态，无法写进子组件 scoped，故统一放这里，
-   并以 .entry-cell 作为各视图条目根元素的统一钩子。
-   ───────────────────────────────────────────────── */
+/* ════════════════════════════════════════════
+   条目通用（五个视图共用）
+   勾选框的 hover 显隐依赖父级卡片状态，无法写进子组件 scoped，
+   故统一放这里，并以 .entry-cell 作为各视图条目根元素的统一钩子。
+   ════════════════════════════════════════════ */
 .entry-checkbox {
   cursor: pointer;
 }
@@ -350,13 +618,15 @@ html.dark .toast {
 /* 表格视图的兜底图标徽标（带底色圆角） */
 .entry-fallback-badge {
   background: var(--color-primary-bg);
-  border-radius: 4px;
-  font-size: 11px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
   color: var(--color-primary-dark);
 }
 
-/* 卡片/瀑布流分档列数：断点只在此处定义一次，两个视图用 --cols 取值。
-   基于内容区宽度（容器查询），最小 2 列，最大 6 列 */
+/* ════════════════════════════════════════════
+   卡片/瀑布流分档列数：断点只在此处定义一次，
+   两个视图用 --cols 取值。基于内容区宽度（容器查询），最小 2 列，最大 6 列
+   ════════════════════════════════════════════ */
 .responsive-cols {
   --cols: 2;
 }
@@ -372,4 +642,400 @@ html.dark .toast {
 }
 @container (min-width: 1760px) {
   .responsive-cols { --cols: 6; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   界面风格换肤（data-skin 挂在 html 上，设置页可切换）
+   soft = 默认（即上面 :root 的原始值，不需要任何覆盖）
+   其余风格只覆盖 token + 少量必要组件样式
+   ════════════════════════════════════════════════════════════ */
+
+/* ─── ① minimal 极简扁平：冷灰、小圆角、无阴影、细描边、高密度 ─── */
+html[data-skin="minimal"] {
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 5px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+
+  --color-bg: #fafafa;
+  --color-bg-card: #ffffff;
+  --color-bg-hover: #f4f4f5;
+  --color-bg-sidebar: #f5f5f6;
+
+  --color-text: #18181b;
+  --color-text-secondary: #52525b;
+  --color-text-tertiary: #a1a1aa;
+
+  --color-border: #e4e4e7;
+  --color-border-light: #efeff1;
+
+  --shadow-1: none;
+  --shadow-2: 0 1px 2px rgba(24, 24, 27, 0.06);
+  --shadow-3: 0 10px 28px rgba(24, 24, 27, 0.12);
+  --color-shadow: rgba(24, 24, 27, 0.04);
+  --color-shadow-strong: rgba(24, 24, 27, 0.1);
+
+  --gradient-nav: #f5f5f6;
+  --gradient-top: #fbfbfb;
+  --color-path-invalid: #fee2e2;
+}
+
+html.dark[data-skin="minimal"] {
+  --color-bg: #0f0f10;
+  --color-bg-card: #18181b;
+  --color-bg-hover: #202024;
+  --color-bg-sidebar: #131315;
+
+  --color-text: #f4f4f5;
+  --color-text-secondary: #a1a1aa;
+  --color-text-tertiary: #71717a;
+
+  --color-border: #2c2c31;
+  --color-border-light: #232327;
+
+  --shadow-1: none;
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-3: 0 10px 28px rgba(0, 0, 0, 0.6);
+  --gradient-nav: #131315;
+  --gradient-top: #18181b;
+  --color-path-invalid: #3a1d1d;
+}
+
+/* 极简风：图标底板统一收成中性灰，强调"结构"而非"色彩"（比卡片深一档，保证底板可感知） */
+html[data-skin="minimal"] [class*="plate-"],
+html.dark[data-skin="minimal"] [class*="plate-"] {
+  --plate-bg: #ebebee;
+  --plate-fg: #52525b;
+}
+
+html.dark[data-skin="minimal"] [class*="plate-"] {
+  --plate-bg: #232327;
+  --plate-fg: #b4b4bb;
+}
+
+/* ─── ② glass 玻璃拟态：柔光渐变底 + 半透明模糊面板 + 大圆角 ─── */
+html[data-skin="glass"] {
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 13px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+
+  --color-bg: #eaeef7;
+  --color-bg-card: rgba(255, 255, 255, 0.58);
+  --color-bg-hover: rgba(255, 255, 255, 0.48);
+  --color-bg-sidebar: rgba(255, 255, 255, 0.38);
+
+  --color-text: #1f2330;
+  --color-text-secondary: #565d70;
+  --color-text-tertiary: #8b92a5;
+
+  --color-border: rgba(255, 255, 255, 0.75);
+  --color-border-light: rgba(255, 255, 255, 0.55);
+
+  --shadow-1: 0 2px 10px rgba(45, 60, 100, 0.07);
+  --shadow-2: 0 12px 30px rgba(45, 60, 100, 0.14);
+  --shadow-3: 0 26px 64px rgba(45, 60, 100, 0.22);
+  --color-shadow: rgba(45, 60, 100, 0.07);
+  --color-shadow-strong: rgba(45, 60, 100, 0.14);
+
+  --gradient-nav: rgba(255, 255, 255, 0.34);
+  --gradient-top: rgba(255, 255, 255, 0.45);
+  --color-path-invalid: rgba(255, 170, 160, 0.45);
+}
+
+html.dark[data-skin="glass"] {
+  --color-bg: #101319;
+  --color-bg-card: rgba(38, 43, 56, 0.62);
+  --color-bg-hover: rgba(56, 62, 78, 0.55);
+  --color-bg-sidebar: rgba(28, 32, 42, 0.55);
+
+  --color-text: #eef1f8;
+  --color-text-secondary: #b3bacb;
+  --color-text-tertiary: #7d8496;
+
+  --color-border: rgba(255, 255, 255, 0.12);
+  --color-border-light: rgba(255, 255, 255, 0.08);
+
+  --shadow-1: 0 2px 10px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 12px 30px rgba(0, 0, 0, 0.42);
+  --shadow-3: 0 26px 64px rgba(0, 0, 0, 0.55);
+  --gradient-nav: rgba(28, 32, 42, 0.5);
+  --gradient-top: rgba(32, 37, 48, 0.6);
+  --color-path-invalid: rgba(120, 40, 40, 0.5);
+}
+
+/* 玻璃风需要一层彩色底，模糊才有内容可"透" */
+html[data-skin="glass"] body {
+  background:
+    radial-gradient(1100px 620px at 10% 4%, rgba(126, 170, 255, 0.5), transparent 62%),
+    radial-gradient(900px 560px at 92% 96%, rgba(255, 166, 205, 0.42), transparent 64%),
+    radial-gradient(700px 480px at 62% 42%, rgba(160, 240, 224, 0.34), transparent 66%),
+    #eaeef7;
+  background-attachment: fixed;
+}
+
+html.dark[data-skin="glass"] body {
+  background:
+    radial-gradient(1100px 620px at 10% 4%, rgba(56, 96, 190, 0.5), transparent 62%),
+    radial-gradient(900px 560px at 92% 96%, rgba(150, 60, 130, 0.45), transparent 64%),
+    radial-gradient(700px 480px at 62% 42%, rgba(30, 120, 120, 0.35), transparent 66%),
+    #101319;
+  background-attachment: fixed;
+}
+
+/* 玻璃风：面板/卡片/弹窗统一加背景模糊 */
+html[data-skin="glass"] .app-sidebar,
+html[data-skin="glass"] .top-nav,
+html[data-skin="glass"] .footer-nav,
+html[data-skin="glass"] .dialog,
+html[data-skin="glass"] .context-menu,
+html[data-skin="glass"] .h-card,
+html[data-skin="glass"] .v-card,
+html[data-skin="glass"] .w-card,
+html[data-skin="glass"] .table-card {
+  backdrop-filter: blur(22px) saturate(1.8);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+}
+
+/* 玻璃风：卡片描边用高光而非灰线 */
+html[data-skin="glass"] .h-card,
+html[data-skin="glass"] .v-card,
+html[data-skin="glass"] .w-card,
+html[data-skin="glass"] .dialog {
+  border-color: var(--color-border);
+}
+
+/* ─── ③ fluent 经典 Win11：冷灰 + 中圆角 + 细边框，贴近系统原生 ─── */
+html[data-skin="fluent"] {
+  --radius-xs: 4px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+
+  --color-bg: #f3f3f3;
+  --color-bg-card: #fdfdfd;
+  --color-bg-hover: #e6e6e6;
+  --color-bg-sidebar: #eaeaea;
+
+  --color-text: #1b1b1b;
+  --color-text-secondary: #5c5c5c;
+  --color-text-tertiary: #8a8a8a;
+
+  --color-border: #e3e3e3;
+  --color-border-light: #ededed;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-2: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-3: 0 16px 40px rgba(0, 0, 0, 0.16);
+  --color-shadow: rgba(0, 0, 0, 0.04);
+  --color-shadow-strong: rgba(0, 0, 0, 0.1);
+
+  --gradient-nav: #eaeaea;
+  --gradient-top: #f8f8f8;
+  --color-path-invalid: #fde7e9;
+}
+
+html.dark[data-skin="fluent"] {
+  --color-bg: #202020;
+  --color-bg-card: #2b2b2b;
+  --color-bg-hover: #333333;
+  --color-bg-sidebar: #191919;
+
+  --color-text: #ffffff;
+  --color-text-secondary: #c8c8c8;
+  --color-text-tertiary: #909090;
+
+  --color-border: #3a3a3a;
+  --color-border-light: #333333;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --gradient-nav: #191919;
+  --gradient-top: #262626;
+  --color-path-invalid: #442222;
+}
+
+/* 经典风：侧栏整体比内容区深一档 + 一条细分割线，建立明确分界 */
+html[data-skin="fluent"] .app-sidebar {
+  border-right: 1px solid var(--color-border);
+}
+
+/* ════════════════════════════════════════════════════════════
+   导航骨架的风格差异（顶栏 tab / 侧栏条目 / LOGO / 搜索框）
+   只换色不换形的话，多套皮肤观感会趋同；这里让"形状语言"也跟着变
+   soft = 药丸 + 浮起白片（默认，无需覆盖）
+   ════════════════════════════════════════════════════════════ */
+
+/* ─── ⓪ soft（默认皮肤，html 上不挂 data-skin）：药丸 + 浮起白片 ───
+   hover 用叠色：柔和风侧栏底色 #f2f1ec 与 --color-bg-hover #f1efea 几乎同色，
+   直接用它等于没有反馈，改用半透明黑压上去（任何底色上都稳定可见） */
+html:not([data-skin]) .nav-tab:hover,
+html[data-skin="soft"] .nav-tab:hover {
+  background: var(--color-hover-overlay);
+  color: var(--color-text);
+}
+html:not([data-skin]) .tree-item:hover,
+html[data-skin="soft"] .tree-item:hover {
+  background: var(--color-hover-overlay);
+  color: var(--color-text);
+}
+
+/* ─── ① minimal：Linear 风「下划线 + 左侧竖线」，无底无边距感 ─── */
+html[data-skin="minimal"] .nav-tab {
+  border-radius: 4px;
+  border-color: transparent;
+  padding: 7px 10px;
+}
+html[data-skin="minimal"] .nav-tab:hover {
+  background: var(--color-hover-overlay);
+  color: var(--color-text);
+}
+html[data-skin="minimal"] .nav-tab.active {
+  background: transparent;
+  color: var(--color-text);
+  box-shadow: inset 0 -2px 0 var(--color-primary);
+}
+html[data-skin="minimal"] .tree-item {
+  border-radius: 4px;
+  padding: 7px 10px;
+  margin: 1px 0;
+}
+html[data-skin="minimal"] .tree-item:hover {
+  background: var(--color-hover-overlay);
+  color: var(--color-text);
+}
+html[data-skin="minimal"] .tree-item.active {
+  background: transparent;
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--color-primary);
+}
+html[data-skin="minimal"] .brand-logo {
+  border-radius: 5px;
+  box-shadow: none;
+}
+html[data-skin="minimal"] .search-bar {
+  border-radius: 4px;
+}
+
+/* ─── ② glass：真实玻璃胶囊，白高光内描边 + 浮起投影 ─── */
+html[data-skin="glass"] .nav-tab {
+  border-radius: 999px;
+}
+html[data-skin="glass"] .nav-tab:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+html[data-skin="glass"] .nav-tab.active {
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--color-primary-dark);
+  box-shadow: 0 6px 18px rgba(45, 60, 100, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+html.dark[data-skin="glass"] .nav-tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+html.dark[data-skin="glass"] .nav-tab.active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+html[data-skin="glass"] .tree-item {
+  border-radius: 12px;
+}
+html[data-skin="glass"] .tree-item.active {
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 8px 20px rgba(45, 60, 100, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+html.dark[data-skin="glass"] .tree-item.active {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+html[data-skin="glass"] .brand-logo {
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(45, 60, 100, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+html[data-skin="glass"] .search-bar {
+  border-radius: 999px;
+}
+
+/* ─── ③ fluent：Win11 NavigationView，底部 3px 圆角指示条 + 左侧竖条 ─── */
+html[data-skin="fluent"] .nav-tab {
+  border-radius: 4px;
+  padding: 7px 12px;
+}
+html[data-skin="fluent"] .nav-tab:hover {
+  background: var(--color-hover-overlay);
+}
+html[data-skin="fluent"] .tree-item:hover {
+  background: var(--color-hover-overlay);
+  color: var(--color-text);
+}
+html[data-skin="fluent"] .nav-tab.active {
+  background: transparent;
+  color: var(--color-text);
+  font-weight: 600;
+  position: relative;
+}
+html[data-skin="fluent"] .nav-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  transform: translateX(-50%);
+}
+html[data-skin="fluent"] .tree-item {
+  border-radius: 4px;
+  padding-left: 14px;
+}
+html[data-skin="fluent"] .tree-item.active {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: none;
+}
+html[data-skin="fluent"] .tree-item.active::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  transform: translateY(-50%);
+}
+html[data-skin="fluent"] .brand-logo {
+  border-radius: 6px;
+}
+html[data-skin="fluent"] .search-bar {
+  border-radius: 4px;
+}
+
+/* 底栏按钮 hover 同样用叠色（柔和/极简的 --color-bg-hover 在底栏底色上几乎不可见） */
+html:not([data-skin]) .footer-nav button:not(.active):hover,
+html[data-skin="soft"] .footer-nav button:not(.active):hover,
+html[data-skin="minimal"] .footer-nav button:not(.active):hover {
+  background: var(--color-hover-overlay);
+}
+
+/* ════════════════════════════════════════════
+   无障碍：尊重系统的减少动效偏好
+   ════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

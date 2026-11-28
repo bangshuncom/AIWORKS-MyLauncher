@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 // ════════════════════════════════════════════
 // 系统功能 / APPX 应用选择器对话框
 // 系统功能：提取 Windows 真实系统图标（提取失败时兜底 emoji）
@@ -22,7 +23,7 @@ export interface SystemAppSelection {
   /** 条目类型：system（系统功能）/ appx（应用） */
   type: 'system' | 'appx'
   /** 图标：emoji 字符（兜底）或图标相对路径，空则不设置 */
-  iconEmoji: string
+  iconName: string
   iconPath: string
   /** 图标来源规格（sys:/glyph:），重提取用；emoji 兜底时为空 */
   iconSource: string
@@ -103,7 +104,7 @@ async function pickTool(tool: SystemTool) {
     target: tool.target,
     args: tool.args,
     type: 'system',
-    iconEmoji: iconPath ? '' : tool.emoji,
+    iconName: iconPath ? '' : tool.icon,
     iconPath,
     iconSource: iconPath ? spec : '',
   })
@@ -158,7 +159,7 @@ function pickAppx(app: AppxAppInfo) {
     name: app.name,
     target: app.shell_uri,
     type: 'appx',
-    iconEmoji: '',
+    iconName: '',
     iconPath: appxIcons.value[app.app_key] || '',
     iconSource: '',
   })
@@ -187,7 +188,7 @@ onMounted(extractSystemIconsSilently)
     <div class="dialog picker-dialog">
       <div class="dialog-header">
         <span>选择系统功能或应用</span>
-        <button class="btn btn-icon" @click="$emit('close')">✕</button>
+        <button class="btn btn-icon" @click="$emit('close')"><AppIcon name="X" :size="14" /></button>
       </div>
 
       <div class="picker-tabs">
@@ -215,7 +216,7 @@ onMounted(extractSystemIconsSilently)
                 @click="pickTool(tool)"
               >
                 <img v-if="systemIcons[toolKey(tool)]" :src="resolveAssetUrl(systemIcons[toolKey(tool)])" class="tool-icon" alt="" />
-                <span v-else class="tool-emoji">{{ tool.emoji }}</span>
+                <AppIcon v-else :name="tool.icon" :size="16" class="tool-emoji" />
                 <span class="tool-name">{{ tool.name }}</span>
               </div>
             </div>
@@ -234,7 +235,7 @@ onMounted(extractSystemIconsSilently)
               @click="pickAppx(app)"
             >
               <img v-if="appxIcons[app.app_key]" :src="resolveAssetUrl(appxIcons[app.app_key])" class="tool-icon" alt="" />
-              <span v-else class="tool-emoji">📦</span>
+              <AppIcon v-else name="Package" :size="16" class="tool-emoji" />
               <span class="tool-name">{{ app.name }}</span>
             </div>
           </div>

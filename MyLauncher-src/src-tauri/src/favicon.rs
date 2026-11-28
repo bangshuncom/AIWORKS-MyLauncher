@@ -23,7 +23,6 @@ use windows::{
 
 use crate::assets::*;
 use crate::autorun::*;
-use crate::bookmarks::*;
 use crate::defaults::*;
 use crate::icons::*;
 use crate::icons_refresh::*;

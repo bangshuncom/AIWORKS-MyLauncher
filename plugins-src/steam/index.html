@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>扫描 Steam 游戏</title>
+<style>
+  :root {
+    --bg: #f7f5f1;
+    --panel: #ffffff;
+    --text: #2f2a23;
+    --muted: #857c6e;
+    --line: rgba(48, 42, 33, 0.1);
+    --hover: rgba(48, 42, 33, 0.06);
+    --accent: #2f6fed;
+    --accent-soft: rgba(47, 111, 237, 0.12);
+    --danger: #c0453b;
+    --ok: #2f8f4e;
+    --radius: 12px;
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1c1f;
+    --panel: #24262a;
+    --text: #ecebe8;
+    --muted: #9a978f;
+    --line: rgba(255, 250, 240, 0.12);
+    --hover: rgba(255, 250, 240, 0.08);
+    --accent: #6f9bff;
+    --accent-soft: rgba(111, 155, 255, 0.16);
+    --danger: #e27065;
+    --ok: #67c98a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.55 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    gap: 12px;
+  }
+  h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  button {
+    font: inherit;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button:hover:not(:disabled) { background: var(--hover); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  button.primary:hover:not(:disabled) { filter: brightness(1.06); }
+  select, input[type="text"] {
+    font: inherit;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 7px 10px;
+  }
+  select { min-width: 180px; }
+  input[type="text"]::placeholder { color: var(--muted); }
+  .path {
+    color: var(--muted);
+    font-size: 12px;
+    font-family: Consolas, "Courier New", monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    direction: rtl;
+    text-align: left;
+  }
+  #list {
+    flex: 1;
+    overflow: auto;
+    padding: 4px 2px;
+    margin: 0;
+  }
+  .game {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 8px;
+    border-radius: 9px;
+  }
+  .game:hover { background: var(--hover); }
+  .game .name { font-weight: 600; }
+  .game .hint {
+    color: var(--muted);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .game .badge {
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 8px;
+    flex-shrink: 0;
+  }
+  .game .badge.warn { color: var(--danger); border-color: currentColor; }
+  .avatar {
+    width: 26px; height: 26px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px; background: var(--accent-soft); flex-shrink: 0;
+    font-size: 14px;
+  }
+  input[type="checkbox"] { accent-color: var(--accent); }
+  .chk {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--muted); cursor: pointer; user-select: none;
+  }
+  .summary-bar { display: flex; gap: 16px; align-items: center; font-size: 13px; color: var(--muted); }
+  .summary-bar b { color: var(--text); }
+  .empty { color: var(--muted); text-align: center; padding: 40px 0; }
+  .msg { font-size: 13px; min-height: 20px; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msg.error { color: var(--danger); }
+  .msg.ok { color: var(--ok); }
+  .warn-line { color: var(--danger); font-size: 12px; }
+</style>
+<script src="../_shared/lucide-icons.js"></script>
+</head>
+<body>
+  <div>
+    <h1>扫描 Steam 游戏</h1>
+    <div class="sub">读取 Steam 库中已安装的游戏，勾选后导入启动器；启动走 steam:// 协议，不使用破解或注入</div>
+  </div>
+
+  <div class="panel row">
+    <span class="count">Steam 目录</span>
+    <span class="path grow" id="steamPath">检测中…</span>
+    <button id="rescanBtn">重新扫描</button>
+  </div>
+
+  <div class="panel summary-bar">
+    <span>已安装 <b id="totalCount">0</b></span>
+    <span>已选 <b id="selectedCount">0</b></span>
+    <span class="grow"></span>
+    <input type="text" id="search" placeholder="搜索游戏名…" style="width: 180px;" />
+    <button id="allBtn" disabled>全选</button>
+    <button id="noneBtn" disabled>全不选</button>
+  </div>
+
+  <div class="panel" id="list"><div class="empty">正在扫描 Steam 库…</div></div>
+
+  <div class="panel">
+    <div class="row">
+      <span class="count">导入到</span>
+      <select id="category"></select>
+      <input type="text" id="newCategory" placeholder="或新建分类（如 Steam 游戏）" style="width: 200px;" />
+      <span class="grow"></span>
+      <span class="msg" id="message"></span>
+      <button class="primary" id="importBtn" disabled>导入</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ─── 主题跟随宿主（窗口初始化脚本注入） ───
+  const theme = window.__PLUGIN_THEME__ || {};
+  if (theme.theme === 'dark' ||
+      (theme.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.dataset.theme = 'dark';
+  }
+  if (theme.accent) document.documentElement.style.setProperty('--accent', accentOf(theme.accent));
+
+  const el = id => document.getElementById(id);
+  const state = { games: [], selected: new Set(), keyword: '', seq: 0, scanning: false };
+
+  // ─── 与宿主/插件通信 ───
+  async function callPlugin(method, params) {
+    const res = await fetch(`http://127.0.0.1:${window.__PLUGIN_PORT__}/invoke`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Plugin-Token': window.__PLUGIN_TOKEN__ },
+      body: JSON.stringify({ id: ++state.seq, method, params: params || {} }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '插件调用失败');
+    return data.data;
+  }
+
+  async function callHost(method, params) {
+    // 页面由网关同源提供，相对路径即可
+    const res = await fetch('/rpc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Plugin-Token': window.__PLUGIN_TOKEN__ },
+      body: JSON.stringify({ id: ++state.seq, method, params: params || {} }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '宿主调用失败');
+    return data.data;
+  }
+
+  function accentOf(id) {
+    const map = {
+      blue: '#2f6fed', teal: '#1f9d8f', purple: '#7a5af8',
+      coral: '#e4685a', pink: '#d6568c', green: '#3f9b52', amber: '#c98a19',
+    };
+    return map[id] || map.blue;
+  }
+
+  function message(text, kind) {
+    const node = el('message');
+    node.textContent = text || '';
+    node.title = text || '';
+    node.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  // ─── 列表渲染 ───
+  function visibleGames() {
+    const kw = state.keyword.trim().toLowerCase();
+    if (!kw) return state.games;
+    return state.games.filter(g => g.name.toLowerCase().includes(kw));
+  }
+
+  function render() {
+    const list = el('list');
+    list.innerHTML = '';
+    const games = visibleGames();
+    if (!state.games.length) {
+      list.innerHTML = '<div class="empty">没有扫到已安装的游戏</div>';
+      return;
+    }
+    if (!games.length) {
+      list.innerHTML = '<div class="empty">没有匹配的游戏</div>';
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (const game of games) {
+      const row = document.createElement('label');
+      row.className = 'game';
+
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = state.selected.has(game.appid);
+      box.addEventListener('change', () => {
+        if (box.checked) state.selected.add(game.appid);
+        else state.selected.delete(game.appid);
+        syncCounts();
+      });
+
+      const avatar = document.createElement('span');
+      avatar.className = 'avatar';
+      avatar.innerHTML = lucideIcon('Gamepad2', 18);
+
+      const info = document.createElement('span');
+      info.className = 'grow';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = game.name;
+      const hint = document.createElement('span');
+      hint.className = 'hint';
+      hint.textContent = '  ' + (game.has_exe
+        ? game.exe_path.split(/[\\/]/).pop()
+        : game.installdir);
+      info.appendChild(name);
+      info.appendChild(hint);
+
+      const badge = document.createElement('span');
+      badge.className = 'badge' + (game.has_exe ? '' : ' warn');
+      badge.textContent = game.has_exe ? 'appid ' + game.appid : '仅 steam:// 启动';
+
+      row.appendChild(box);
+      row.appendChild(avatar);
+      row.appendChild(info);
+      row.appendChild(badge);
+      frag.appendChild(row);
+    }
+    list.appendChild(frag);
+  }
+
+  function syncCounts() {
+    el('totalCount').textContent = String(state.games.length);
+    el('selectedCount').textContent = String(state.selected.size);
+    const has = state.games.length > 0;
+    el('allBtn').disabled = !has;
+    el('noneBtn').disabled = !has;
+    el('importBtn').disabled = !has || state.selected.size === 0 || state.scanning;
+  }
+
+  // ─── 扫描 ───
+  async function scan() {
+    if (state.scanning) return;
+    state.scanning = true;
+    el('rescanBtn').disabled = true;
+    el('list').innerHTML = '<div class="empty">正在扫描 Steam 库…</div>';
+    message('扫描中…');
+    try {
+      const result = await callPlugin('scan', {});
+      state.games = result.games || [];
+      // 保留仍然存在的勾选，避免重扫后白勾一遍
+      const alive = new Set(state.games.map(g => g.appid));
+      state.selected = new Set([...state.selected].filter(id => alive.has(id)));
+      el('steamPath').textContent = result.steam_root || '';
+      el('steamPath').title = result.steam_root || '';
+      render();
+      message(state.games.length ? `扫到 ${state.games.length} 个游戏` : '库是空的：先在 Steam 里安装游戏',
+        state.games.length ? 'ok' : '');
+      if (result.warnings && result.warnings.length) {
+        const warn = document.createElement('div');
+        warn.className = 'warn-line';
+        warn.textContent = result.warnings.slice(0, 3).join('；');
+        el('list').prepend(warn);
+      }
+    } catch (err) {
+      state.games = [];
+      el('steamPath').textContent = '未检测到';
+      el('list').innerHTML = '<div class="empty">扫描失败</div>';
+      message(String(err.message || err), 'error');
+    } finally {
+      state.scanning = false;
+      el('rescanBtn').disabled = false;
+      syncCounts();
+    }
+  }
+
+  // ─── 分类 ───
+  async function loadCategories() {
+    try {
+      const cats = await callHost('list_categories');
+      const select = el('category');
+      select.innerHTML = '';
+      for (const cat of cats) {
+        const opt = document.createElement('option');
+        opt.value = cat.id;
+        opt.textContent = cat.name + (cat.parent_id ? '' : '');
+        select.appendChild(opt);
+      }
+      if (!cats.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '（还没有分类，请在下方新建）';
+        select.appendChild(opt);
+      }
+      const config = await callHost('plugin_get_config');
+      const preferred = (config && config.defaultCategory) || '';
+      if (preferred && cats.some(c => c.id === preferred)) select.value = preferred;
+    } catch (err) {
+      message(String(err.message || err), 'error');
+    }
+  }
+
+  async function resolveCategory() {
+    const newName = el('newCategory').value.trim();
+    if (newName) {
+      const res = await callHost('plugin_add_categories', {
+        categories: [{ name: newName, parent_id: '' }],
+      });
+      const id = (res.ids || [])[0];
+      if (!id) throw new Error('创建分类失败：' + newName);
+      return id;
+    }
+    const id = el('category').value;
+    if (!id) throw new Error('请先选择或新建一个目标分类');
+    return id;
+  }
+
+  // ─── 导入 ───
+  async function doImport() {
+    const items = state.games.filter(g => state.selected.has(g.appid));
+    if (!items.length) return;
+    el('importBtn').disabled = true;
+    message('导入中…');
+    try {
+      const categoryId = await resolveCategory();
+      const result = await callPlugin('steam.import', { category_id: categoryId, items });
+      const parts = [`已导入 ${result.success} 个游戏`];
+      if (result.failed) parts.push(`${result.failed} 个失败`);
+      message(parts.join('、'), result.failed ? 'error' : 'ok');
+      // 记住这次的目标分类，下次打开默认选中
+      try {
+        await callHost('plugin_set_config', { config: { defaultCategory: categoryId } });
+      } catch (_) { /* 配置保存失败不影响导入结果 */ }
+      state.selected.clear();
+      render();
+      syncCounts();
+    } catch (err) {
+      const text = String(err.message || err);
+      message(text.includes('permission denied')
+        ? '缺少 api:entries 权限：请在 设置 → 插件 里勾选授予后重启插件'
+        : text, 'error');
+    } finally {
+      syncCounts();
+    }
+  }
+
+  // ─── 事件 ───
+  el('rescanBtn').addEventListener('click', scan);
+  el('search').addEventListener('input', e => { state.keyword = e.target.value; render(); });
+  el('allBtn').addEventListener('click', () => {
+    for (const g of visibleGames()) state.selected.add(g.appid);
+    render(); syncCounts();
+  });
+  el('noneBtn').addEventListener('click', () => {
+    state.selected.clear();
+    render(); syncCounts();
+  });
+  el('importBtn').addEventListener('click', doImport);
+
+  loadCategories().then(scan);
+})();
+</script>
+</body>
+</html>

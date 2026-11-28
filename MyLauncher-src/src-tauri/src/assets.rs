@@ -22,7 +22,6 @@ use windows::{
 };
 
 use crate::autorun::*;
-use crate::bookmarks::*;
 use crate::defaults::*;
 use crate::favicon::*;
 use crate::icons::*;
@@ -70,20 +69,7 @@ pub fn copy_file_to_assets(source_path: String, target_subdir: String) -> Result
 }
 
 
-// ─── 过期资源清理 ───
-
-/// 清理扫描/清理结果
-#[derive(Debug, Clone, Serialize)]
-pub struct AssetCleanResult {
-    /// 过期文件数
-    pub orphan_count: usize,
-    /// 过期文件总字节数
-    pub orphan_bytes: u64,
-    /// 实际删除的文件数（仅 clean_assets 有值）
-    pub deleted_count: usize,
-    /// 实际释放的字节数（仅 clean_assets 有值）
-    pub deleted_bytes: u64,
-}
+// ─── 资源引用与清理（清理入口已迁到 v2 插件 cleanup）───
 
 /// 收集所有 JSON 数据中对 assets 资源的引用（相对路径集合）。
 /// 覆盖四处引用：条目图标、条目封面、分类图标、LOGO 图标/图片。
@@ -222,18 +208,6 @@ pub(crate) fn find_orphan_assets() -> Result<(Vec<std::path::PathBuf>, u64), Str
     Ok((orphans, total_bytes))
 }
 
-/// 扫描过期资源（无副作用，仅统计）
-#[command]
-pub fn scan_orphan_assets() -> Result<AssetCleanResult, String> {
-    let (orphans, bytes) = find_orphan_assets()?;
-    Ok(AssetCleanResult {
-        orphan_count: orphans.len(),
-        orphan_bytes: bytes,
-        deleted_count: 0,
-        deleted_bytes: 0,
-    })
-}
-
 /// 将文件移入回收站（SHFileOperationW + FOF_ALLOWUNDO）。
 /// paths 为绝对路径列表，返回失败文件描述列表（空表示全部成功）。
 /// 注意：pFrom 必须是双 \0 结尾的宽字符串，多个路径用 \0 分隔。
@@ -282,31 +256,9 @@ pub(crate) fn recycle_files(paths: &[std::path::PathBuf]) -> Vec<String> {
 }
 
 
-/// 清理过期资源（重新扫描后移入回收站，返回实际清理结果）
-#[command]
-pub fn clean_orphan_assets() -> Result<AssetCleanResult, String> {
-    let (orphans, bytes) = find_orphan_assets()?;
-
-    // 统计总大小（回收站删除前统计）
-    let mut deleted_bytes = 0u64;
-    for path in &orphans {
-        if let Ok(meta) = std::fs::metadata(path) {
-            deleted_bytes += meta.len();
-        }
-    }
-
-    let failures = recycle_files(&orphans);
-    Ok(AssetCleanResult {
-        orphan_count: orphans.len(),
-        orphan_bytes: bytes,
-        deleted_count: orphans.len() - failures.len(),
-        deleted_bytes: if failures.is_empty() { deleted_bytes } else { 0 },
-    })
-}
-
 /// 资源删除白名单：固定资源目录 + `covers/<子目录>/文件`。
 /// 封面子目录名来自插件 id，不枚举具体平台；只允许一层目录，防 `../` 越界。
-fn is_allowed_asset_path(src: &str) -> bool {
+pub(crate) fn is_allowed_asset_path(src: &str) -> bool {
     const FIXED: [&str; 6] = [
         "assets/icons/extracted/",
         "assets/icons/custom/",
