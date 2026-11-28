@@ -43,7 +43,8 @@ export function gitCnb(args) {
   // Git 把 credential.helper 值里的反斜杠当转义符，where 返回的 Windows 路径
   // 必须转成正斜杠，否则会被解析成 credential-C:\... 这种不存在的命令。
   const cli = cnbCli().replace(/\\/g, '/')
-  const helper = `"${cli}" git-credential`
+  // 以 ! 开头才会被当成 shell 命令执行；否则 git 会拼成 credential-<值> 子命令
+  const helper = `!"${cli}" git-credential`
   return git(['-c', 'credential.helper=', '-c', `credential.helper=${helper}`, ...args], {
     stdio: 'inherit',
   })
