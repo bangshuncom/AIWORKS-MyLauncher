@@ -27,7 +27,7 @@
             type: DOWNLOAD
             commit: $CNB_COMMIT
             attachments:
-              - MyLauncher-v$CNB_BRANCH-Portable.zip
+              - MyLauncher-$CNB_BRANCH-Portable.zip
               - SHA256SUMS.txt
 
         - name: 挂到 Release
