@@ -1,0 +1,23 @@
+{
+  "api_version": 2,
+  "id": "hello",
+  "name": "示例插件",
+  "version": "0.1.0",
+  "description": "最小可运行插件：响应 ping、读取自身配置",
+  "runtime": "python",
+  "command": "python",
+  "args": ["main.py"],
+  "health_path": "/health",
+  "permissions": ["api:basic", "config:self"],
+  "window": {
+    "enabled": false,
+    "entry": "index.html",
+    "width": 720,
+    "height": 520,
+    "title": "示例插件"
+  },
+  "quickLaunch": [],
+  "settings": [
+    { "key": "greeting", "type": "text", "label": "问候语", "default": "你好" }
+  ]
+}

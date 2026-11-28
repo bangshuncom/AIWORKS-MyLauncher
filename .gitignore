@@ -16,6 +16,12 @@ plugins/
 .*/
 _*/
 
+# 例外：插件共用库与模板是源码，不是临时目录
+!plugins-src/_shared/
+!plugins-src/_shared/**
+!plugins-src/_template/
+!plugins-src/_template/**
+
 # 临时目录
 test/
 

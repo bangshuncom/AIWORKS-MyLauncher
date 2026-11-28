@@ -14,19 +14,49 @@ pub fn window_label(id: &str) -> String {
     format!("plugin-{}", id)
 }
 
-/// 供网关提供插件静态文件：`<id>/<相对路径>` → (MIME, 字节)。拒绝越界。
-pub fn read_static(id: &str, rel: &str) -> Result<(&'static str, Vec<u8>), String> {
-    if !crate::plugin_v2::manifest::is_valid_id(id) {
-        return Err("非法插件 id".to_string());
-    }
+/// 解析共用库（`_` 开头的非插件目录）里的资源路径，结果必须落在该目录内。
+///
+/// 独立成纯函数便于测试：它负责拒绝路径穿越，是安全边界，不能只靠"编译通过"。
+fn resolve_shared(root: &Path, id: &str, rel: &str) -> Result<std::path::PathBuf, String> {
     if rel.contains("..") {
         return Err("路径非法".to_string());
     }
-    let plugin = discover::find_v2(id).ok_or("插件不存在")?;
-    let file = normalize_path(&plugin.dir.join(rel));
-    if !file.starts_with(&plugin.dir) {
+    let ok = id.bytes().all(|b| {
+        b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_'
+    });
+    if !ok {
+        return Err("非法资源目录".to_string());
+    }
+    let dir = normalize_path(&root.join(id));
+    let file = normalize_path(&dir.join(rel));
+    if !file.starts_with(&dir) {
         return Err("越界访问".to_string());
     }
+    Ok(file)
+}
+
+/// 供网关提供插件静态文件：`<id>/<相对路径>` → (MIME, 字节)。拒绝越界。
+///
+/// `_` 开头的目录（如 `_shared`）是插件共用资源、不属于任何插件，直接映射到
+/// plugins 根下的同名目录。插件页面写 `../_shared/x.js` 时，浏览器会先把它
+/// 规范化成 `/plugin/_shared/x.js`，因此服务端收到的 id 就是共用库目录名。
+pub fn read_static(id: &str, rel: &str) -> Result<(&'static str, Vec<u8>), String> {
+    let file = if id.starts_with('_') {
+        resolve_shared(&discover::plugins_root()?, id, rel)?
+    } else {
+        if rel.contains("..") {
+            return Err("路径非法".to_string());
+        }
+        if !crate::plugin_v2::manifest::is_valid_id(id) {
+            return Err("非法插件 id".to_string());
+        }
+        let plugin = discover::find_v2(id).ok_or("插件不存在")?;
+        let file = normalize_path(&plugin.dir.join(rel));
+        if !file.starts_with(&plugin.dir) {
+            return Err("越界访问".to_string());
+        }
+        file
+    };
     let bytes = std::fs::read(&file).map_err(|e| format!("读取失败: {}", e))?;
     Ok((mime_of(rel), bytes))
 }
@@ -137,5 +167,37 @@ fn current_theme() -> Value {
     match cfg {
         Some(c) => json!({ "theme": c.theme, "skin": c.ui_skin, "accent": c.accent_color }),
         None => json!({ "theme": "system", "skin": "soft", "accent": "blue" }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn root() -> std::path::PathBuf {
+        std::path::PathBuf::from("C:\\apps\\plugins")
+    }
+
+    #[test]
+    fn shared_dir_maps_under_plugins_root() {
+        let f = resolve_shared(&root(), "_shared", "lucide-icons.js").unwrap();
+        assert_eq!(f, root().join("_shared").join("lucide-icons.js"));
+    }
+
+    #[test]
+    fn shared_dir_rejects_traversal() {
+        // 插件的 `../_shared/x` 已被浏览器规范化，这里只接受目录内的相对路径
+        assert!(resolve_shared(&root(), "_shared", "../secret.txt").is_err());
+        assert!(resolve_shared(&root(), "_shared", "a/../../b").is_err());
+        assert!(resolve_shared(&root(), "_shared", "..\\..\\b").is_err());
+    }
+
+    #[test]
+    fn shared_dir_rejects_illegal_dir_name() {
+        assert!(resolve_shared(&root(), "_..", "x.js").is_err());
+        assert!(resolve_shared(&root(), "_.", "x.js").is_err());
+        assert!(resolve_shared(&root(), "_share d", "x.js").is_err());
+        // 合法的带下划线/连字符名字应当通过
+        assert!(resolve_shared(&root(), "_shared-lib", "x.js").is_ok());
     }
 }
