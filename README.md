@@ -105,28 +105,42 @@ cd MyLauncher-src
 npm run tauri build
 ```
 
-产物在 `src-tauri/target/release/`。日常开发更推荐用根目录的 `dev.bat`（见下节）。
+产物在 `src-tauri/target/release/`。
 
-## 开发脚本 dev.bat
+### 便携版组装
 
-根目录 `dev.bat` 是一个中文菜单式脚本，整合了 Git 操作、打包、插件部署和发布：
+构建完成后把 exe 复制到运行目录，并确认这些子目录存在（首次部署时需要）：
 
-| 菜单 | 功能 |
-| --- | --- |
-| `[1]`–`[9]` | 查看状态 / 差异 / 日志、提交并推送、拉取、忽略文件、撤销上次提交、新建/切换分支 |
-| `[B]` | 一键打包便携版（构建 + 拷贝 exe + 准备目录） |
-| `[P]` | 部署插件源码（`plugins-src/` → `MyLauncherPortable/plugins/`） |
-| `[C]` | **提交并推送到 CNB**（内置 `cnb` 凭据 helper） |
-| `[R]` | 发布到 GitHub Releases（复用 CNB 同款打包，自动建 Release + 上传附件） |
-| `[D]` | **发布到 CNB**：打包 → 推送 → 传附件 → 打 tag，云端流水线自动建 Release |
+```bash
+cp MyLauncher-src/src-tauri/target/release/MyLauncher.exe MyLauncherPortable/
+mkdir -p MyLauncherPortable/{data,assets/icons/{custom,extracted,builtin},assets/covers/{custom,thumbs},assets/temp}
+```
 
-> `dev.bat` 为 GBK 编码、CRLF 行尾、代码页 936，请勿另存为 UTF-8，否则中文会乱码。
+### 插件部署
+
+`plugins-src/` 下每个含 `manifest.json` 的目录，整体复制到 `MyLauncherPortable/plugins/<插件名>/`。`_` 开头的目录是模板与共用库，不部署。复制前建议先做一次语法检查：
+
+```bash
+python -m py_compile plugins-src/note/*.py
+```
+
+## 发布
+
+两个发布脚本共用 `pack.mjs` 打包，因此两端产出的 zip 内容完全一致。版本号由 `MyLauncher-src/scripts/set-version.mjs` 在构建时写入 `tauri.conf.json`。
+
+```bash
+node scripts/release/index.mjs --dry    # 演练：只打包，不推送
+node scripts/release/index.mjs          # 发布到 CNB
+node scripts/release/github.mjs         # 发布到 GitHub Releases
+```
+
+两个脚本默认复用现有 exe；改了 Rust 或前端代码需要先重新构建。
 
 ### CNB 自动发布
 
 CNB 的 CLI 凭据只有 `repo-code` 权限，直接写 Release 会被拒（403 `repo-release`）。
-这里采用绕行方案：`scripts/release/` 先把 zip 作为** commit 附件**上传，再推 tag；
-`.cnb.yml` 监听 `tag_push`，由云端流水线创建 Release 并把附件转存过去。脚本按职责拆成五个模块：
+这里采用绕行方案：`scripts/release/` 先把 zip 作为 **commit 附件**上传，再推 tag；
+`.cnb.yml` 监听 `tag_push`，由云端流水线创建 Release 并把附件转存过去。脚本按职责拆成六个模块：
 
 | 模块 | 职责 |
 | --- | --- |
@@ -136,9 +150,6 @@ CNB 的 CLI 凭据只有 `repo-code` 权限，直接写 Release 会被拒（403 
 | `pack.mjs` | 便携版打包与 SHA256 校验 |
 | `version.mjs` | 读取构建时写入的日期版本号 |
 | `github.mjs` | 发布到 GitHub Releases（复用同一份打包产物） |
-
-`[R]` 和 `[D]` 共用 `pack.mjs`，两端发布的 zip 内容完全一致。版本号由 `MyLauncher-src/scripts/set-version.mjs` 在构建时自动写入 `tauri.conf.json`，
-`[D]` 默认复用现有 exe；要重新编译先走 `[B]`，再发布。演练可用 `node scripts/release/index.mjs --dry`。
 
 ## 项目结构
 
@@ -169,14 +180,13 @@ CNB 的 CLI 凭据只有 `repo-code` 权限，直接写 Release 会被拒（403 
 ├── docs/
 │   └── plugin-v2.md              # 插件开发契约文档
 ├── MyLauncherPortable/           # 便携版运行目录（含 data/ assets/ lang/ plugins/）
-├── scripts/release/              # CNB 发布脚本（五个模块，见上节）
+├── scripts/release/              # 发布脚本（六个模块，见上节）
 ├── .cnb.yml                      # CNB tag_push 流水线：建 Release + 转存附件
-├── dev.bat                       # 开发/打包/发布菜单脚本
 ├── aiwork.md                     # 项目分析文档（面向 AI 复刻）
 └── LICENSE                       # MIT
 ```
 
-> 插件契约见 [`docs/plugin-v2.md`](docs/plugin-v2.md)。`dev.bat` 的 `[P]` 会对插件做 Python 语法检查并整目录部署。
+> 插件契约见 [`docs/plugin-v2.md`](docs/plugin-v2.md)。部署插件前建议先跑一次 Python 语法检查。
 
 ## 数据存储
 
