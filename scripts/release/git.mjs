@@ -91,3 +91,15 @@ export function currentSha() {
 export function homeDir() {
   return process.env.USERPROFILE || process.env.HOME || os.homedir()
 }
+
+/** 从 Git Credential Manager 读 GitHub token（GitHub 没有 cnb 那样的 CLI helper）。 */
+export function githubToken() {
+  const out = execFileSync('git', ['credential', 'fill'], {
+    encoding: 'utf8',
+    input: 'protocol=https\nhost=github.com\n\n',
+    stdio: ['pipe', 'pipe', 'ignore'],
+  })
+  const token = out.split(/\r?\n/).find((l) => l.startsWith('password='))?.slice(9)
+  if (!token) throw new Error('读不到 GitHub 凭据，请先 git push 一次缓存凭据')
+  return token
+}

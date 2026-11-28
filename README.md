@@ -117,7 +117,7 @@ npm run tauri build
 | `[B]` | 一键打包便携版（构建 + 拷贝 exe + 准备目录） |
 | `[P]` | 部署插件源码（`plugins-src/` → `MyLauncherPortable/plugins/`） |
 | `[C]` | **提交并推送到 CNB**（内置 `cnb` 凭据 helper） |
-| `[R]` | 发布到 GitHub Releases（自动建 Release + 上传 zip） |
+| `[R]` | 发布到 GitHub Releases（复用 CNB 同款打包，自动建 Release + 上传附件） |
 | `[D]` | **发布到 CNB**：打包 → 推送 → 传附件 → 打 tag，云端流水线自动建 Release |
 
 > `dev.bat` 为 GBK 编码、CRLF 行尾、代码页 936，请勿另存为 UTF-8，否则中文会乱码。
@@ -135,8 +135,9 @@ CNB 的 CLI 凭据只有 `repo-code` 权限，直接写 Release 会被拒（403 
 | `assets.mjs` | commit 附件上传（预签名 URL → PUT → 确认） |
 | `pack.mjs` | 便携版打包与 SHA256 校验 |
 | `version.mjs` | 读取构建时写入的日期版本号 |
+| `github.mjs` | 发布到 GitHub Releases（复用同一份打包产物） |
 
-版本号由 `MyLauncher-src/scripts/set-version.mjs` 在构建时自动写入 `tauri.conf.json`，
+`[R]` 和 `[D]` 共用 `pack.mjs`，两端发布的 zip 内容完全一致。版本号由 `MyLauncher-src/scripts/set-version.mjs` 在构建时自动写入 `tauri.conf.json`，
 `[D]` 默认复用现有 exe；要重新编译先走 `[B]`，再发布。演练可用 `node scripts/release/index.mjs --dry`。
 
 ## 项目结构
