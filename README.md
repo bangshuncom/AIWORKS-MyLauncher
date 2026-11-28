@@ -118,9 +118,26 @@ npm run tauri build
 | `[P]` | 部署插件源码（`plugins-src/` → `MyLauncherPortable/plugins/`） |
 | `[C]` | **提交并推送到 CNB**（内置 `cnb` 凭据 helper） |
 | `[R]` | 发布到 GitHub Releases（自动建 Release + 上传 zip） |
-| `[D]` | **发布到 CNB**：打包 zip 并打印网页发布地址与步骤，手动完成 |
+| `[D]` | **发布到 CNB**：打包 → 推送 → 传附件 → 打 tag，云端流水线自动建 Release |
 
 > `dev.bat` 为 GBK 编码、CRLF 行尾、代码页 936，请勿另存为 UTF-8，否则中文会乱码。
+
+### CNB 自动发布
+
+CNB 的 CLI 凭据只有 `repo-code` 权限，直接写 Release 会被拒（403 `repo-release`）。
+这里采用绕行方案：`scripts/release/` 先把 zip 作为** commit 附件**上传，再推 tag；
+`.cnb.yml` 监听 `tag_push`，由云端流水线创建 Release 并把附件转存过去。脚本按职责拆成五个模块：
+
+| 模块 | 职责 |
+| --- | --- |
+| `index.mjs` | 流程编排（检查 / 构建 / 打包 / 推送 / 上传 / 打 tag） |
+| `git.mjs` | Git 操作、CNB 凭据 helper、远程解析 |
+| `assets.mjs` | commit 附件上传（预签名 URL → PUT → 确认） |
+| `pack.mjs` | 便携版打包与 SHA256 校验 |
+| `version.mjs` | 读取构建时写入的日期版本号 |
+
+版本号由 `MyLauncher-src/scripts/set-version.mjs` 在构建时自动写入 `tauri.conf.json`，
+`[D]` 默认复用现有 exe；要重新编译先走 `[B]`，再发布。演练可用 `node scripts/release/index.mjs --dry`。
 
 ## 项目结构
 
@@ -151,6 +168,8 @@ npm run tauri build
 ├── docs/
 │   └── plugin-v2.md              # 插件开发契约文档
 ├── MyLauncherPortable/           # 便携版运行目录（含 data/ assets/ lang/ plugins/）
+├── scripts/release/              # CNB 发布脚本（五个模块，见上节）
+├── .cnb.yml                      # CNB tag_push 流水线：建 Release + 转存附件
 ├── dev.bat                       # 开发/打包/发布菜单脚本
 ├── aiwork.md                     # 项目分析文档（面向 AI 复刻）
 └── LICENSE                       # MIT
