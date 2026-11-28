@@ -40,7 +40,10 @@ export function cnbCli() {
 
 /** 带 CNB 凭据 helper 执行 git，避免 Windows 凭据管理器里的旧 token。 */
 export function gitCnb(args) {
-  const helper = `"${cnbCli()}" git-credential`
+  // Git 把 credential.helper 值里的反斜杠当转义符，where 返回的 Windows 路径
+  // 必须转成正斜杠，否则会被解析成 credential-C:\... 这种不存在的命令。
+  const cli = cnbCli().replace(/\\/g, '/')
+  const helper = `"${cli}" git-credential`
   return git(['-c', 'credential.helper=', '-c', `credential.helper=${helper}`, ...args], {
     stdio: 'inherit',
   })
