@@ -86,11 +86,16 @@ print("2) 贵金属与油价解析")
 SINA = ('var hq_str_hf_GC="3689.920,,3691.400,3691.700,3731.300,3675.700,11:53:53,'
         '3668.500,3684.100,0,2,1,2026-11-30,纽约黄金,0"; '
         'var hq_str_gds_AUTD="784.70,0,784.26,784.86,792.61,773.87,11:53:29,783.35,'
-        '786.60,23542,3.00,3.00,2026-11-30,黄金延期";')
+        '786.60,23542,3.00,3.00,2026-11-30,黄金延期"; '
+        'var hq_str_gds_AGTD="10390.00,0,10371.00,10398.00,10440.00,10362.00,11:53:29,'
+        '10440.00,10440.00,3106";')
 table = markets._parse_sina(SINA)
-check("拆出两个代码", set(table) == {"hf_GC", "gds_AUTD"}, list(table))
+check("拆出三个代码", set(table) == {"hf_GC", "gds_AUTD", "gds_AGTD"}, list(table))
 row = markets._metal_row("hf_GC", "纽约黄金", "美元/盎司", table["hf_GC"])
 check("最新价与涨跌幅", (row["price"], row["pct"]) == (3689.92, 0.58), row)
+silver = markets._metal_row("gds_AGTD", "国内白银", "元/克", table["gds_AGTD"], 0.001)
+check("白银从元/千克换成元/克",
+      (silver["price"], silver["unit"], silver["change"]) == (10.39, "元/克", -0.05), silver)
 check("空数据返回 None", markets._metal_row("hf_GC", "x", "y", []) is None)
 check("价格异常返回 None", markets._metal_row("hf_GC", "x", "y", ["bad"] + [""] * 20) is None)
 

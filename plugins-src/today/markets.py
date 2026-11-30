@@ -11,13 +11,14 @@ import re
 
 import net
 
-# (代码, 展示名, 单位)
+# (代码, 展示名, 单位, 原始报价 × 倍数 = 展示单位)
+# 新浪的 hf_PL / hf_PA 一直返回空串，铂金/钯金显示不出来，已从列表去掉。
+# 上金所 Ag(T+D) 报的是元/千克，乘 0.001 换算成元/克，和黄金统一。
 METALS = [
-    ("hf_GC", "纽约黄金", "美元/盎司"),
-    ("hf_SI", "纽约白银", "美元/盎司"),
-    ("hf_PL", "纽约铂金", "美元/盎司"),
-    ("hf_PA", "纽约钯金", "美元/盎司"),
-    ("gds_AUTD", "上海金 T+D", "元/克"),
+    ("hf_GC", "纽约黄金", "美元/盎司", 1.0),
+    ("hf_SI", "纽约白银", "美元/盎司", 1.0),
+    ("gds_AUTD", "国内黄金", "元/克", 1.0),
+    ("gds_AGTD", "国内白银", "元/克", 0.001),
 ]
 
 PROVINCES = [
@@ -64,12 +65,12 @@ def _parse_sina(body):
     return table
 
 
-def _metal_row(code, label, unit, fields):
+def _metal_row(code, label, unit, fields, scale=1.0):
     if len(fields) < 8 or not fields[0]:
         return None
     try:
-        price = float(fields[0])
-        prev = float(fields[7]) if fields[7] else 0.0
+        price = float(fields[0]) * scale
+        prev = float(fields[7]) * scale if fields[7] else 0.0
     except ValueError:
         return None
     change = price - prev if prev else 0.0
@@ -86,12 +87,12 @@ def _metal_row(code, label, unit, fields):
 
 
 def metals():
-    url = "https://hq.sinajs.cn/list=" + ",".join(code for code, _, _ in METALS)
+    url = "https://hq.sinajs.cn/list=" + ",".join(code for code, _, _, _ in METALS)
     body = net.text(url, encoding="gbk", referer="https://finance.sina.com.cn")
     table = _parse_sina(body)
     rows = []
-    for code, label, unit in METALS:
-        row = _metal_row(code, label, unit, table.get(code) or [])
+    for code, label, unit, scale in METALS:
+        row = _metal_row(code, label, unit, table.get(code) or [], scale)
         if row:
             rows.append(row)
     if not rows:
