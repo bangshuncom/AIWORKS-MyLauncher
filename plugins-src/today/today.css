@@ -1,4 +1,4 @@
-/* 今日插件：单页九块，双列瀑布式布局。
+/* 今日插件：单页九块，四行九宫格布局。
    颜色只用变量，主题由宿主注入的 __PLUGIN_THEME__ 决定（脚本里切 data-theme）。 */
 
 :root {
@@ -76,26 +76,28 @@ body {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ─── 布局 ─── */
-/* 两列各自滚动：右列比左列长得多，整块滚动会让左列留出一大片空白 */
+/* 4 行 × 6 列网格，九块一屏放满；内容过长时各卡片内部滚动，整页不滚。 */
 .board {
   flex: 1;
   min-height: 0;
-  display: flex;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: minmax(140px, 1fr) minmax(150px, 1fr)
+                      minmax(190px, 1.4fr) minmax(160px, 1.15fr);
+  gap: 12px;
   padding: 0 18px 18px;
   overflow: hidden;
-  align-items: stretch;
 }
-.col {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-  overflow-y: auto;
-  padding-right: 2px;
-}
-.col-main { flex: 1.45 1 0; }
-.col-side { flex: 1 1 0; }
+/* 天气 4/6 + 黄历 2/6；油价·贵金属·历史各 2/6；新闻与热搜各 3/6 */
+.card[data-card="weather"]  { grid-column: span 4; grid-row: 1; }
+.card[data-card="almanac"]  { grid-column: span 2; grid-row: 1; }
+.card[data-card="oil"],
+.card[data-card="metals"],
+.card[data-card="history"]  { grid-column: span 2; grid-row: 2; }
+.card[data-card="domestic"],
+.card[data-card="world"]    { grid-column: span 3; grid-row: 3; }
+.card[data-card="douyin"],
+.card[data-card="weibo"]    { grid-column: span 3; grid-row: 4; }
 
 /* ─── 卡片 ─── */
 .card {
@@ -103,12 +105,24 @@ body {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 12px 14px 13px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 .card-head {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: 8px;
+}
+.card-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
 }
 .card-head .ico { display: inline-flex; color: var(--muted); }
 .card-head h2 {
@@ -336,7 +350,13 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
 @media (max-width: 880px) {
-  /* 窄窗口改上下堆叠，此时让整页滚动，不要每列各自滚 */
-  .board { flex-direction: column; overflow-y: auto; }
-  .col { width: 100%; overflow: visible; }
+  /* 窄窗口改单列堆叠，此时让整页滚动，卡片不再内部滚 */
+  .board {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(180px, auto);
+    overflow-y: auto;
+  }
+  .board > .card[data-card] { grid-column: 1 / -1; grid-row: auto; }
+  .card-body { overflow: visible; }
 }

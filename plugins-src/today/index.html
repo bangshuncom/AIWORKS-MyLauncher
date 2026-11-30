@@ -20,91 +20,88 @@
     </div>
   </header>
 
+  <!-- 九宫格：天气跨两格 + 黄历 / 油价·贵金属·历史 / 国内·国际 / 抖音·微博 -->
   <main class="board">
-    <div class="col col-main">
-      <section class="card" data-card="weather">
-        <header class="card-head">
-          <span class="ico" data-icon="Sunrise"></span>
-          <h2>天气</h2>
-          <span class="meta" data-meta></span>
-        </header>
-        <div class="card-body" data-body></div>
-      </section>
+    <section class="card" data-card="weather">
+      <header class="card-head">
+        <span class="ico" data-icon="Sunrise"></span>
+        <h2>天气</h2>
+        <span class="meta" data-meta></span>
+      </header>
+      <div class="card-body" data-body></div>
+    </section>
 
-      <section class="card" data-card="domestic">
-        <header class="card-head">
-          <span class="ico" data-icon="Newspaper"></span>
-          <h2>国内要闻</h2>
-          <span class="meta" data-meta></span>
-        </header>
-        <div class="card-body" data-body></div>
-      </section>
+    <section class="card" data-card="almanac">
+      <header class="card-head">
+        <span class="ico" data-icon="CalendarDays"></span>
+        <h2>农历 · 黄历</h2>
+        <span class="meta" data-meta></span>
+      </header>
+      <div class="card-body" data-body></div>
+    </section>
 
-      <section class="card" data-card="world">
-        <header class="card-head">
-          <span class="ico" data-icon="Globe"></span>
-          <h2>国际要闻</h2>
-          <span class="meta" data-meta></span>
-        </header>
-        <div class="card-body" data-body></div>
-      </section>
-    </div>
+    <section class="card" data-card="oil">
+      <header class="card-head">
+        <span class="ico" data-icon="Car"></span>
+        <h2>油价</h2>
+        <span class="meta" data-meta></span>
+      </header>
+      <div class="card-body" data-body></div>
+    </section>
 
-    <div class="col col-side">
-      <section class="card" data-card="almanac">
-        <header class="card-head">
-          <span class="ico" data-icon="CalendarDays"></span>
-          <h2>农历 · 黄历</h2>
-          <span class="meta" data-meta></span>
-        </header>
-        <div class="card-body" data-body></div>
-      </section>
+    <section class="card" data-card="metals">
+      <header class="card-head">
+        <span class="ico" data-icon="Sparkles"></span>
+        <h2>贵金属</h2>
+        <span class="meta" data-meta></span>
+      </header>
+      <div class="card-body" data-body></div>
+    </section>
 
-      <section class="card" data-card="metals">
-        <header class="card-head">
-          <span class="ico" data-icon="Sparkles"></span>
-          <h2>贵金属</h2>
-          <span class="meta" data-meta></span>
-        </header>
-        <div class="card-body" data-body></div>
-      </section>
+    <section class="card" data-card="history">
+      <header class="card-head">
+        <span class="ico" data-icon="ScrollText"></span>
+        <h2>历史上的今天</h2>
+        <span class="meta" data-meta></span>
+      </header>
+      <div class="card-body" data-body></div>
+    </section>
 
-      <section class="card" data-card="oil">
-        <header class="card-head">
-          <span class="ico" data-icon="Car"></span>
-          <h2>油价</h2>
-          <span class="meta" data-meta></span>
-        </header>
-        <div class="card-body" data-body></div>
-      </section>
+    <section class="card" data-card="domestic">
+      <header class="card-head">
+        <span class="ico" data-icon="Newspaper"></span>
+        <h2>国内要闻</h2>
+        <span class="meta" data-meta></span>
+      </header>
+      <div class="card-body" data-body></div>
+    </section>
 
-      <section class="card" data-card="weibo">
-        <header class="card-head">
-          <span class="ico" data-icon="MessageCircle"></span>
-          <h2>微博热搜</h2>
-          <span class="meta" data-meta></span>
-        </header>
-        <div class="card-body" data-body></div>
-      </section>
+    <section class="card" data-card="world">
+      <header class="card-head">
+        <span class="ico" data-icon="Globe"></span>
+        <h2>国际要闻</h2>
+        <span class="meta" data-meta></span>
+      </header>
+      <div class="card-body" data-body></div>
+    </section>
 
-      <section class="card" data-card="douyin">
-        <header class="card-head">
-          <span class="ico" data-icon="Video"></span>
-          <h2>抖音热搜</h2>
-          <span class="meta" data-meta></span>
-        </header>
-        <div class="card-body" data-body></div>
-      </section>
+    <section class="card" data-card="douyin">
+      <header class="card-head">
+        <span class="ico" data-icon="Video"></span>
+        <h2>抖音热搜</h2>
+        <span class="meta" data-meta></span>
+      </header>
+      <div class="card-body" data-body></div>
+    </section>
 
-      <section class="card" data-card="history">
-        <header class="card-head">
-          <span class="ico" data-icon="ScrollText"></span>
-          <h2>历史上的今天</h2>
-          <span class="meta" data-meta></span>
-        </header>
-        <div class="card-body" data-body></div>
-      </section>
-    </div>
+    <section class="card" data-card="weibo">
+      <header class="card-head">
+        <span class="ico" data-icon="MessageCircle"></span>
+        <h2>微博热搜</h2>
+        <span class="meta" data-meta></span>
+      </header>
+      <div class="card-body" data-body></div>
+    </section>
   </main>
 
   <div class="toast" id="toast" hidden></div>
