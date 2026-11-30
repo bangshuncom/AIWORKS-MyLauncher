@@ -102,11 +102,14 @@ def weibo(limit=10):
         word = (row.get("word") or "").strip()
         if not word or row.get("is_ad"):
             continue
+        tag = (row.get("label_name") or "").strip()
+        if tag == "新":  # 微博给每条新热搜都挂「新」，满屏重复，没信息量
+            tag = ""
         items.append({
             "rank": len(items) + 1,
             "title": word,
             "heat": int(row.get("num") or 0),
-            "tag": row.get("label_name") or "",
+            "tag": tag,
             "link": "https://s.weibo.com/weibo?q=%s" % urllib.parse.quote("#%s#" % word),
         })
         if len(items) >= limit:

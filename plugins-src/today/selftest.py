@@ -112,6 +112,7 @@ RSS_XML = ('<rss><channel><item><title><![CDATA[标题一]]></title><link>http:/
 CCTV_JS = 'news({"data":{"list":[{"title":"央视一条","url":"http://c","focus_date":"2026-11-30 10:00:00","brief":"摘要"}]}})'
 WEIBO_JSON = {"data": {"realtime": [
     {"word": "热搜一", "num": 1234567, "label_name": "热"},
+    {"word": "热搜二", "num": 999, "label_name": "新"},
     {"word": "", "num": 1},
     {"word": "广告", "num": 2, "is_ad": 1},
 ]}}
@@ -141,8 +142,9 @@ try:
 
     news.net.json_data = lambda *a, **k: WEIBO_JSON
     weibo = news.weibo(10)
-    check("微博过滤空词与广告", [i["title"] for i in weibo["items"]] == ["热搜一"], weibo["items"])
+    check("微博过滤空词与广告", [i["title"] for i in weibo["items"]] == ["热搜一", "热搜二"], weibo["items"])
     check("微博带热度", weibo["items"][0]["heat"] == 1234567)
+    check("微博去掉「新」标记", [i["tag"] for i in weibo["items"]] == ["热", ""], weibo["items"])
 
     news.net.json_data = lambda *a, **k: DOUYIN_JSON
     douyin = news.douyin(10)
