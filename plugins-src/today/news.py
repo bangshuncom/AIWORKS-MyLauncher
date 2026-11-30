@@ -106,7 +106,8 @@ def weibo(limit=10):
             "rank": len(items) + 1,
             "title": word,
             "heat": int(row.get("num") or 0),
-            # 微博的 label_name（新/热/沸…）满屏重复，没有信息量，不往前端传
+            # 与抖音保持同一结构：微博的 label_name（新/热/沸…）满屏重复，不显示
+            "tag": "",
             "link": "https://s.weibo.com/weibo?q=%s" % urllib.parse.quote("#%s#" % word),
         })
         if len(items) >= limit:
