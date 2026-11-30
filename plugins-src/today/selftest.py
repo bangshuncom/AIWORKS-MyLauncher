@@ -144,7 +144,7 @@ try:
     weibo = news.weibo(10)
     check("微博过滤空词与广告", [i["title"] for i in weibo["items"]] == ["热搜一", "热搜二"], weibo["items"])
     check("微博带热度", weibo["items"][0]["heat"] == 1234567)
-    check("微博去掉「新」标记", [i["tag"] for i in weibo["items"]] == ["热", ""], weibo["items"])
+    check("微博不显示任何标记", all(not i.get("tag") for i in weibo["items"]), weibo["items"])
 
     news.net.json_data = lambda *a, **k: DOUYIN_JSON
     douyin = news.douyin(10)
