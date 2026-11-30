@@ -76,17 +76,17 @@ body {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ─── 布局 ─── */
-/* 4 行 × 6 列网格，九块一屏放满；内容过长时各卡片内部滚动，整页不滚。 */
+/* 4 行 × 6 列网格；卡片按内容自然撑高，不设限高，整页滚动。 */
 .board {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: minmax(140px, 1fr) minmax(150px, 1fr)
-                      minmax(190px, 1.4fr) minmax(160px, 1.15fr);
+  grid-auto-rows: auto;
+  align-content: start;
   gap: 12px;
   padding: 0 18px 18px;
-  overflow: hidden;
+  overflow-y: auto;
 }
 /* 天气 4/6 + 黄历 2/6；油价·贵金属·历史各 2/6；新闻与热搜各 3/6 */
 .card[data-card="weather"]  { grid-column: span 4; grid-row: 1; }
@@ -105,24 +105,13 @@ body {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 12px 14px 13px;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
+  min-width: 0;
 }
 .card-head {
-  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: 8px;
-}
-.card-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 2px;
 }
 .card-head .ico { display: inline-flex; color: var(--muted); }
 .card-head h2 {
@@ -350,13 +339,7 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
 @media (max-width: 880px) {
-  /* 窄窗口改单列堆叠，此时让整页滚动，卡片不再内部滚 */
-  .board {
-    grid-template-columns: 1fr;
-    grid-template-rows: none;
-    grid-auto-rows: minmax(180px, auto);
-    overflow-y: auto;
-  }
+  /* 窄窗口改单列堆叠，仍由整页滚动 */
+  .board { grid-template-columns: 1fr; }
   .board > .card[data-card] { grid-column: 1 / -1; grid-row: auto; }
-  .card-body { overflow: visible; }
 }
