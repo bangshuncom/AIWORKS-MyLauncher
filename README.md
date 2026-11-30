@@ -33,7 +33,7 @@ MyLauncher 是一款 Windows 桌面应用，帮你把散落在各个磁盘和目
 - 插件通过本地回环网关调用受控 API，权限可逐项授予；自带自绘窗口
 - **开窗启动、关窗停止**，宿主进程意外退出时由 Job Object 自动回收插件进程
 - 设置 → 插件：启用/停用、权限授予、Python 解释器路径（默认系统 PATH，可自定义）、快速启动开关、自检与日志
-- 内置插件：Steam 游戏扫描、便签、待办、书签导入、资源清理
+- 内置插件：Steam 游戏扫描、便签、待办、今日（贵金属/油价/要闻/热搜/天气/黄历/历史上的今天）、书签导入、资源清理
 
 ### 系统与外观
 
@@ -176,7 +176,7 @@ CNB 的 CLI 凭据只有 `repo-code` 权限，直接写 Release 会被拒（403 
 ├── plugins-src/                  # 插件源码（每插件一个目录，含 manifest.json）
 │   ├── _shared/                  # 插件共用库（Lucide SVG 等）
 │   ├── _template/                # 插件模板
-│   ├── steam/ note/ plan/ bookmark/ cleanup/
+│   ├── steam/ note/ plan/ today/ bookmark/ cleanup/
 ├── docs/
 │   └── plugin-v2.md              # 插件开发契约文档
 ├── MyLauncherPortable/           # 便携版运行目录（含 data/ assets/ lang/ plugins/）
