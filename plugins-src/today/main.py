@@ -14,14 +14,18 @@
 所有外部请求都带 TTL 缓存，见各 TTL 常量。
 """
 
+import os
+import urllib.parse
+import webbrowser
+
+import almanac
 import cache
+import history
 import lunar
 import markets
 import net
 import news
 import sdk
-import almanac
-import history
 import weather
 
 TTL = {
@@ -89,6 +93,33 @@ def handle_almanac(_params):
     return info
 
 
+def handle_open(params):
+    """用系统默认浏览器打开链接。
+
+    插件本身是本机进程，os.startfile 就是 ShellExecute，跟宿主自己的
+    open_external_url 走的是同一条系统路径；不必绕宿主 IPC（插件窗口
+    的 label 是 plugin-<id>，拿不到主窗口那套 Tauri 能力）。
+    链接来自外部资讯源，所以只放行 http/https。
+    """
+    url = (params.get("url") or "").strip()
+    try:
+        parts = urllib.parse.urlsplit(url)
+    except ValueError as exc:
+        raise ValueError("链接格式不对：%s" % exc) from exc
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise ValueError("只支持 http/https 链接")
+    if len(url) > 2048:
+        raise ValueError("链接过长")
+    try:
+        if hasattr(os, "startfile"):          # Windows
+            os.startfile(url)
+        else:
+            webbrowser.open(url)
+    except OSError as exc:
+        raise RuntimeError("无法打开浏览器：%s" % exc) from exc
+    return {"opened": True}
+
+
 def handle_history(_params):
     return cache.remember("history", TTL["history"], history.events)
 
@@ -103,4 +134,5 @@ if __name__ == "__main__":
         "today.weather": handle_weather,
         "today.almanac": handle_almanac,
         "today.history": handle_history,
+        "today.open": handle_open,
     })

@@ -59,9 +59,20 @@
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
-      toast('链接已复制，可粘到浏览器打开');
+      toast('链接已复制');
     } catch (err) {
       toast('复制失败：' + err.message);
+    }
+  }
+
+  // 交给插件进程用 ShellExecute 打开系统默认浏览器；打不开才退回复制
+  async function openLink(link) {
+    if (!link) return;
+    try {
+      await invoke('today.open', { url: link });
+    } catch (err) {
+      console.warn('[today] 打开链接失败，改为复制', err);
+      await copyLink(link);
     }
   }
 
@@ -196,14 +207,14 @@
   function renderNews(name, data) {
     const rows = (data.items || []).map((item, idx) => {
       const sub = [item.time, item.tag].filter(Boolean).join(' · ');
-      return `<li class="${idx < 3 ? 'hot3' : ''}" data-link="${esc(item.link || '')}" title="点击复制链接">
+      return `<li class="${idx < 3 ? 'hot3' : ''}" data-link="${esc(item.link || '')}" title="点击用默认浏览器打开 · 右键复制链接">
         <span class="no">${item.rank || idx + 1}</span>
         <span class="txt"><p class="ttl">${esc(item.title)}</p>${sub ? '<p class="sub">' + esc(sub) + '</p>' : ''}</span>
         ${item.heat ? '<span class="heat">' + heatText(item.heat) + '</span>' : ''}
       </li>`;
     }).join('');
     bodyOf(name).innerHTML = `<ul class="news">${rows}</ul>
-      <div class="card-foot"><span>${esc(data.source)}</span><span>点击条目复制链接</span></div>`;
+      <div class="card-foot"><span>${esc(data.source)}</span><span>点击打开 · 右键复制链接</span></div>`;
     setMeta(name, (data.items || []).length + ' 条');
   }
 
@@ -283,7 +294,14 @@
     const retry = event.target.closest('[data-retry]');
     if (retry) { loadOne(retry.dataset.retry); return; }
     const item = event.target.closest('.news li[data-link]');
-    if (item) copyLink(item.dataset.link);
+    if (item) openLink(item.dataset.link);
+  });
+
+  document.addEventListener('contextmenu', event => {
+    const item = event.target.closest('.news li[data-link]');
+    if (!item) return;
+    event.preventDefault();
+    copyLink(item.dataset.link);
   });
 
   $('#refresh').addEventListener('click', refreshAll);

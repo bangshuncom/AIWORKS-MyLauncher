@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import almanac
 import history
 import lunar
+import main
 import markets
 import net
 import news
@@ -272,6 +273,31 @@ check("年份乱填也能排", history._normalize([{"year": "不详", "title": "
 events_only = [{"year": str(1900 + y), "title": "事件%d" % y, "type": "event"} for y in range(5)]
 check("事件够 4 条不掺出生", all(i["kind"] == "事件" for i in history._normalize(events_only)))
 check("最多 8 条", len(history._normalize([{"year": str(y), "title": "t%d" % y, "type": "event"} for y in range(20)])) == 8)
+
+# ════════════════════════════════════════════
+# 5b) 外链交给默认浏览器
+# ════════════════════════════════════════════
+
+print("5b) 外链打开")
+opened = []
+_orig_startfile = getattr(main.os, "startfile", None)
+try:
+    main.os.startfile = lambda url: opened.append(url)
+    check("点条目交给默认浏览器",
+          main.handle_open({"url": "https://news.cctv.com/2026/a.shtml"})["opened"] is True
+          and opened[-1] == "https://news.cctv.com/2026/a.shtml", opened)
+    for bad in ["javascript:alert(1)", "file:///C:/Windows/win.ini", "//example.com", ""]:
+        try:
+            main.handle_open({"url": bad})
+            check("拒绝危险链接：%s" % (bad or "空链接"), False)
+        except ValueError:
+            check("拒绝危险链接：%s" % (bad or "空链接"), True)
+    check("危险链接没被打开", len(opened) == 1, opened)
+finally:
+    if _orig_startfile is None:
+        del main.os.startfile
+    else:
+        main.os.startfile = _orig_startfile
 
 # ════════════════════════════════════════════
 # 6) 端到端：假宿主 + 真进程（不联网）
