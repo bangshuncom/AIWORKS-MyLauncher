@@ -1,0 +1,26 @@
+{
+  "api_version": 2,
+  "id": "today",
+  "name": "今日",
+  "version": "0.1.0",
+  "description": "一屏看完今天：贵金属、油价、国内外要闻、微博与抖音热搜、逐小时天气、农历黄历、历史上的今天",
+  "runtime": "python",
+  "command": "python",
+  "args": ["main.py"],
+  "health_path": "/health",
+  "permissions": ["api:basic", "config:self"],
+  "window": {
+    "enabled": true,
+    "entry": "index.html",
+    "width": 1120,
+    "height": 780,
+    "title": "今日"
+  },
+  "quickLaunch": [
+    { "id": "open", "label": "今日", "icon": "Sunrise", "action": "window", "order": 10 }
+  ],
+  "settings": [
+    { "key": "city", "type": "text", "label": "天气城市（留空自动定位）", "default": "" },
+    { "key": "province", "type": "text", "label": "油价省份（留空按定位）", "default": "" }
+  ]
+}

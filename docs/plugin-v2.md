@@ -222,4 +222,4 @@ window.__pluginInvoke = (method, params) =>
 
 ## 11. 演进记录
 
-1. 网关 + Python 模板 + 自检 → 2. 书签插件迁移（删内置 `bookmarks.rs`）→ 3. 配置 schema + 设置页 → 4. 插件窗口托管 → 5. 清理插件迁移（拆扫描/执行）→ 6. Steam 插件迁移（平台条目导入 API + 按 ID 查询）→ 7. 删除旧插件体系（`plugin_host.rs`、独立 exe 调度、目录认领扫描）→ 8. 底栏快速启动区（`manifest.quickLaunch`，`window` / `invoke` 两种动作）→ 9. 便签插件 `note`（便签存自身私有配置 `data/plugins/note.json`，不需要敏感权限；底栏只注册一个 `📝 便签` 开窗按钮）→ 10. 待办插件 `plan`（分组清单，按 due 自动归位到逾期/今天/本周/以后/未安排，勾选即完成）。
+1. 网关 + Python 模板 + 自检 → 2. 书签插件迁移（删内置 `bookmarks.rs`）→ 3. 配置 schema + 设置页 → 4. 插件窗口托管 → 5. 清理插件迁移（拆扫描/执行）→ 6. Steam 插件迁移（平台条目导入 API + 按 ID 查询）→ 7. 删除旧插件体系（`plugin_host.rs`、独立 exe 调度、目录认领扫描）→ 8. 底栏快速启动区（`manifest.quickLaunch`，`window` / `invoke` 两种动作）→ 9. 便签插件 `note`（便签存自身私有配置 `data/plugins/note.json`，不需要敏感权限；底栏只注册一个 `📝 便签` 开窗按钮）→ 10. 待办插件 `plan`（分组清单，按 due 自动归位到逾期/今天/本周/以后/未安排，勾选即完成）→ 11. 今日插件 `today`（九块内容分块加载、各块独立重试：贵金属走新浪行情、油价按省取页面、要闻走央视 JSONP、微博/抖音走各自热搜接口、天气走 MET Norway 逐小时、农历干支节气纯离线算、黄历与历史上的今天走站点 + 本地缓存；共用库 `_shared/lucide-paths.json` 由 `scripts/gen-plugin-icons.mjs` 从宿主已装的 `@lucide/vue` 生成，插件页图标与宿主一致）。
